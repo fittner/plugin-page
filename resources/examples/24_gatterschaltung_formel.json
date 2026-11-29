@@ -1,0 +1,119 @@
+{
+ "v": 1,
+ "title": "Gatterschaltungen und Formeln (Datensatz: seed)",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "seed": 7
+ },
+ "derive": [
+  {
+   "name": "fx",
+   "fn": "randformulas",
+   "args": [
+    3,
+    [
+     "A",
+     "B",
+     "C"
+    ],
+    3
+   ]
+  },
+  {
+   "name": "p",
+   "fn": "perm",
+   "args": [
+    3
+   ]
+  },
+  {
+   "name": "nets",
+   "fn": "netlists",
+   "args": [
+    "fx"
+   ],
+   "public": true
+  },
+  {
+   "name": "fp",
+   "fn": "apply",
+   "args": [
+    "fx",
+    "p"
+   ],
+   "public": true
+  },
+  {
+   "name": "ip",
+   "fn": "invperm",
+   "args": [
+    "p"
+   ]
+  },
+  {
+   "name": "f4",
+   "fn": "randformula",
+   "args": [
+    [
+     "A",
+     "B",
+     "C"
+    ],
+    4
+   ]
+  },
+  {
+   "name": "net4",
+   "fn": "netlist",
+   "args": [
+    "f4"
+   ],
+   "public": true
+  },
+  {
+   "name": "tt4",
+   "fn": "ttvals",
+   "args": [
+    "f4",
+    [
+     "A",
+     "B",
+     "C"
+    ]
+   ]
+  }
+ ],
+ "page": {
+  "html": "<div class=\"page\"><h1>Gatterschaltungen und Formeln</h1>\n\n<div class=\"card\"><h2>Formeln</h2><ol class=\"list\" id=\"formulas\" style=\"list-style:none;padding:0\"></ol></div>\n<div class=\"card\"><h2>Welche Formel gehört zu welcher Schaltung?</h2><div class=\"pairs\" id=\"pairs\"></div></div>\n<lp-question q=\"pairs\"></lp-question>\n<div class=\"card\"><h2>Schaltung → Formel</h2><div id=\"circ4\"></div></div>\n<lp-question q=\"f4\"></lp-question><div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div></div>",
+  "css": "\n:root { --lp-bg: transparent; }\n.page { max-width: 940px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 16px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.1rem); }\nh2 { margin: 0; font-size: 1.1rem; }\n.card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: var(--lp-radius); padding: clamp(10px, 2.5vw, 18px); display: grid; gap: 12px; min-width: 0; }\n.formula { font: 700 clamp(1.1rem, 4.2vw, 1.7rem) var(--lp-mono); overflow-wrap: anywhere; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }\n.tt-card { display: grid; gap: 6px; justify-items: center; padding: 8px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card2); }\n.pairs { display: grid; gap: 12px; }\n.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 10px; border: 2px solid var(--lp-border); border-radius: 14px; background: var(--lp-card2); }\n.pair[data-ok=\"1\"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }\n.pair[data-ok=\"0\"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }\n.pair .sel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }\n.pair .sel label { display: grid; gap: 2px; font-size: .8rem; color: var(--lp-muted); }\n.list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 600 1rem var(--lp-mono); }\n.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }\n.toggle { appearance: none; border: 2px solid var(--lp-border); background: var(--lp-card2); color: var(--lp-fg); border-radius: 12px; min-height: 54px; cursor: pointer; font: 700 .95rem var(--lp-mono); display: grid; place-items: center; line-height: 1.15; }\n.toggle[aria-pressed=\"true\"] { background: linear-gradient(160deg, var(--lp-primary), var(--lp-accent)); color: var(--lp-primary-fg); border-color: transparent; }\n.toggle.is-ok { outline: 3px solid var(--lp-ok); } .toggle.is-bad { outline: 3px solid var(--lp-bad); }\n.small { color: var(--lp-muted); font-size: .9rem; }\n",
+  "js": "\nconst formulas = Page.vars.fp, nets = Page.vars.nets;\nconst answer = Array.isArray(Page.getAnswer('pairs')) ? Page.getAnswer('pairs').slice() : nets.map(() => null);\nformulas.forEach((f, k) => document.getElementById('formulas').append(Page.el('li', { text: 'F' + (k + 1) + ':  Y = ' + LpLogic.pretty(f) })));\nconst cards = nets.map((net, i) => {\n  const holder = Page.el('div');\n  const s = Page.el('select', { class: 'lp-input', 'aria-label': 'Formel für Schaltung ' + (i + 1), disabled: !Page.active }, Page.el('option', { value: '', text: '?' }),\n    ...formulas.map((_, k) => Page.el('option', { value: String(k), text: 'F' + (k + 1) })));\n  s.value = answer[i] == null ? '' : String(answer[i]);\n  s.onchange = () => { answer[i] = s.value === '' ? null : Number(s.value); cards.forEach(c => delete c.dataset.ok); Page.setAnswer('pairs', answer.slice()); };\n  const card = Page.el('div', { class: 'pair' }, Page.el('b', { text: 'Schaltung ' + (i + 1) }), Page.el('div', { class: 'sel' }, s), holder);\n  card.lastChild.style.gridColumn = '1 / -1';\n  document.getElementById('pairs').append(card);\n  LpLogic.circuit(holder, net, { outLabel: 'Y', width: 520 });\n  return card;\n});\nLpLogic.circuit('#circ4', Page.vars.net4, { outLabel: 'Y', width: 560 });\nPage.on('results', d => { const r = d.results.find(x => x.id === 'pairs'); if (r && r.detail && r.detail.flags) cards.forEach((c, i) => { c.dataset.ok = r.detail.flags[i] ? '1' : '0'; }); });\n",
+  "libs": [
+   "logic"
+  ]
+ },
+ "questions": [
+  {
+   "id": "pairs",
+   "type": "value",
+   "points": 6,
+   "prompt": "Ordne jeder Schaltung die passende Formel zu.",
+   "solution": {
+    "equalsVar": "ip",
+    "fraction": true
+   }
+  },
+  {
+   "id": "f4",
+   "type": "formula",
+   "points": 4,
+   "prompt": "Schreibe die Formel der unteren Schaltung als Text (z. B. `(A·B) + !C`).",
+   "solution": {
+    "equivalentTo": "tt4"
+   },
+   "explain": "Y = {{f4}}"
+  }
+ ]
+}

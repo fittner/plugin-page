@@ -1,0 +1,79 @@
+{
+ "v": 1,
+ "title": "KV-Diagramm (Datensatz: seed)",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "seed": 7
+ },
+ "derive": [
+  {
+   "name": "nv",
+   "fn": "rand_int",
+   "args": [
+    3,
+    4
+   ],
+   "public": true
+  },
+  {
+   "name": "tt",
+   "fn": "randtt_dc",
+   "args": [
+    "nv",
+    "=2*nv-2",
+    "=nv-2"
+   ],
+   "public": true
+  },
+  {
+   "name": "ml",
+   "fn": "minlits",
+   "args": [
+    "tt"
+   ]
+  }
+ ],
+ "page": {
+  "html": "<div class=\"page\"><h1>KV-Diagramm</h1>\n\n<div class=\"card\"><h2>Wahrheitstabelle</h2><div id=\"tt\"></div></div>\n<div class=\"card\"><h2>1. Übertrage die Tabelle ins KV-Diagramm</h2><p class=\"small\">Tippe auf ein Feld: leer → 0 → 1 → x (egal)</p><div id=\"kfill\"></div></div>\n<lp-question q=\"kv\"></lp-question>\n<div class=\"card\"><h2>2. Zeichne die Blöcke ein</h2><p class=\"small\">Felder antippen, dann „Auswahl als Block übernehmen“. Blöcke dürfen über den Rand laufen.</p><div id=\"kgroup\"></div></div>\n<lp-question q=\"cover\"></lp-question>\n<lp-question q=\"f\"></lp-question><div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div></div>",
+  "css": "\n:root { --lp-bg: transparent; }\n.page { max-width: 940px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 16px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.1rem); }\nh2 { margin: 0; font-size: 1.1rem; }\n.card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: var(--lp-radius); padding: clamp(10px, 2.5vw, 18px); display: grid; gap: 12px; min-width: 0; }\n.formula { font: 700 clamp(1.1rem, 4.2vw, 1.7rem) var(--lp-mono); overflow-wrap: anywhere; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }\n.tt-card { display: grid; gap: 6px; justify-items: center; padding: 8px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card2); }\n.pairs { display: grid; gap: 12px; }\n.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 10px; border: 2px solid var(--lp-border); border-radius: 14px; background: var(--lp-card2); }\n.pair[data-ok=\"1\"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }\n.pair[data-ok=\"0\"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }\n.pair .sel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }\n.pair .sel label { display: grid; gap: 2px; font-size: .8rem; color: var(--lp-muted); }\n.list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 600 1rem var(--lp-mono); }\n.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }\n.toggle { appearance: none; border: 2px solid var(--lp-border); background: var(--lp-card2); color: var(--lp-fg); border-radius: 12px; min-height: 54px; cursor: pointer; font: 700 .95rem var(--lp-mono); display: grid; place-items: center; line-height: 1.15; }\n.toggle[aria-pressed=\"true\"] { background: linear-gradient(160deg, var(--lp-primary), var(--lp-accent)); color: var(--lp-primary-fg); border-color: transparent; }\n.toggle.is-ok { outline: 3px solid var(--lp-ok); } .toggle.is-bad { outline: 3px solid var(--lp-bad); }\n.small { color: var(--lp-muted); font-size: .9rem; }\n",
+  "js": "\nconst nv = Page.vars.nv, names = ['A', 'B', 'C', 'D'].slice(0, nv), tt = Page.vars.tt;\nLpLogic.truthTable('#tt', { inputs: names, columns: [{ id: 'y', name: 'Y', values: tt }] });\nconst fill = LpLogic.kmap('#kfill', { vars: names, mode: 'fill', allowX: true, values: Array.isArray(Page.getAnswer('kv')) ? Page.getAnswer('kv') : undefined,\n  onChange: v => Page.setAnswer('kv', v) });\nconst grp = LpLogic.kmap('#kgroup', { vars: names, mode: 'group', values: tt, onGroups: g => Page.setAnswer('cover', g) });\nif (Array.isArray(Page.getAnswer('cover'))) grp.setGroups(Page.getAnswer('cover'));\nPage.on('results', d => { const r = d.results.find(x => x.id === 'kv'); if (r && r.detail && r.detail.flags) fill.mark(r.detail.flags); });\n",
+  "libs": [
+   "logic"
+  ]
+ },
+ "questions": [
+  {
+   "id": "kv",
+   "type": "value",
+   "points": 3,
+   "prompt": "Trage die Funktionswerte (0, 1 oder x) in das KV-Diagramm ein.",
+   "solution": {
+    "equalsVar": "tt",
+    "fraction": true
+   }
+  },
+  {
+   "id": "cover",
+   "type": "kmapcover",
+   "points": 4,
+   "prompt": "Fasse alle Einsen mit möglichst wenigen, möglichst großen Blöcken zusammen (x darf mitverwendet werden).",
+   "solution": {
+    "tt": "tt"
+   }
+  },
+  {
+   "id": "f",
+   "type": "formula",
+   "points": 3,
+   "prompt": "Gib die **minimale disjunktive Form** an (z. B. `A·B + !C`).",
+   "solution": {
+    "equivalentTo": "tt",
+    "maxLiterals": "ml"
+   },
+   "explain": "Eine kürzere Formel mit gleicher Wahrheitstabelle ist die Musterlösung."
+  }
+ ]
+}

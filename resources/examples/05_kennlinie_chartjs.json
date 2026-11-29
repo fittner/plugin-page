@@ -1,0 +1,62 @@
+{
+ "v": 1,
+ "title": "Kennlinie mit Chart.js",
+ "page": {
+  "html": "\n<div class=\"wrap\">\n  <h1>Widerstandsgerade</h1>\n  <div class=\"chartbox\"><canvas id=\"chart\"></canvas></div>\n  <label class=\"ctrl\">Widerstand R <input id=\"r\" type=\"range\" min=\"10\" max=\"100\" step=\"1\" value=\"20\"><output id=\"rout\"></output></label>\n  <lp-question q=\"r\"></lp-question>\n  <lp-question q=\"s\"></lp-question>\n  <div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div>\n</div>\n",
+  "css": "\n.wrap { max-width: 880px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 14px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2rem); }\n.chartbox { position: relative; height: clamp(220px, 45vw, 360px); background: var(--lp-card); border-radius: 16px; padding: 10px; border: 1px solid var(--lp-border); }\n.ctrl { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-weight: 700; }\n.ctrl input { width: 100%; height: 46px; accent-color: var(--lp-primary); }\n.ctrl output { min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n",
+  "js": "\nconst slider = document.getElementById('r'), out = document.getElementById('rout');\nlet R = Number(Page.getAnswer('r')) || 20;\nslider.value = R; slider.disabled = !Page.active;\nconst volts = Array.from({ length: 21 }, (_, i) => i);\nconst css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();\n\nconst chart = new Chart(document.getElementById('chart'), {\n  type: 'line',\n  data: { labels: volts, datasets: [{ label: 'I in A', data: volts.map(u => u / R), borderWidth: 3, pointRadius: 0, tension: 0 }] },\n  options: { responsive: true, maintainAspectRatio: false, animation: false,\n    scales: { x: { title: { display: true, text: 'U in V' } }, y: { min: 0, max: 2, title: { display: true, text: 'I in A' } } },\n    plugins: { legend: { display: false } } },\n});\nfunction paintTheme() {\n  const fg = css('--lp-fg'), grid = css('--lp-border');\n  chart.options.scales.x.ticks.color = chart.options.scales.y.ticks.color = fg;\n  chart.options.scales.x.title.color = chart.options.scales.y.title.color = fg;\n  chart.options.scales.x.grid.color = chart.options.scales.y.grid.color = grid;\n  chart.data.datasets[0].borderColor = css('--lp-primary');\n  chart.update();\n}\nfunction update() { chart.data.datasets[0].data = volts.map(u => u / R); out.textContent = R + ' Ω'; chart.update(); }\nslider.addEventListener('input', () => { R = Number(slider.value); update(); Page.setAnswer('r', R); });\nPage.on('theme', paintTheme);\npaintTheme(); update();\n",
+  "libs": [
+   "chart"
+  ]
+ },
+ "view": {
+  "height": "auto",
+  "minHeight": 560
+ },
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "questions": [
+  {
+   "id": "r",
+   "type": "number",
+   "ui": "none",
+   "points": 2,
+   "unit": "Ω",
+   "prompt": "Stelle R so ein, dass bei **10 V** genau **0,2 A** fließen.",
+   "solution": {
+    "value": 50,
+    "tol": 1,
+    "hints": true
+   },
+   "explain": "R = U / I = 10 V / 0,2 A = 50 Ω"
+  },
+  {
+   "id": "s",
+   "type": "choice",
+   "points": 1,
+   "prompt": "Was passiert mit der Steigung der Geraden, wenn R größer wird?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sie wird flacher."
+    },
+    {
+     "id": "b",
+     "text": "Sie wird steiler."
+    },
+    {
+     "id": "c",
+     "text": "Sie bleibt gleich."
+    }
+   ],
+   "solution": {
+    "correct": [
+     "a"
+    ]
+   },
+   "explain": "Die Steigung ist 1/R."
+  }
+ ]
+}

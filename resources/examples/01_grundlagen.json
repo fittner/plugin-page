@@ -1,0 +1,216 @@
+{
+ "v": 1,
+ "title": "Digitaltechnik – alle Fragetypen im Überblick",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "questions": [
+  {
+   "id": "c1",
+   "type": "choice",
+   "points": 1,
+   "prompt": "Wie viele Bit hat ein **Byte**?",
+   "shuffle": true,
+   "options": [
+    {
+     "id": "a",
+     "text": "4"
+    },
+    {
+     "id": "b",
+     "text": "8"
+    },
+    {
+     "id": "c",
+     "text": "16"
+    },
+    {
+     "id": "d",
+     "text": "32"
+    }
+   ],
+   "solution": {
+    "correct": [
+     "b"
+    ]
+   },
+   "explain": "1 Byte = 8 Bit."
+  },
+  {
+   "id": "c2",
+   "type": "choice",
+   "multiple": true,
+   "points": 2,
+   "shuffle": true,
+   "prompt": "Welche Binärzahlen sind **gerade**? (mehrere Antworten möglich)",
+   "options": [
+    {
+     "id": "a",
+     "text": "1010"
+    },
+    {
+     "id": "b",
+     "text": "1101"
+    },
+    {
+     "id": "c",
+     "text": "1110"
+    },
+    {
+     "id": "d",
+     "text": "0111"
+    }
+   ],
+   "solution": {
+    "correct": [
+     "a",
+     "c"
+    ]
+   },
+   "explain": "Gerade Zahlen enden im Binärsystem auf 0."
+  },
+  {
+   "id": "m1",
+   "type": "match",
+   "points": 2,
+   "prompt": "Ordne jedem Gatter seine Funktion zu. (Ziehen oder antippen)",
+   "items": [
+    {
+     "id": "and",
+     "text": "AND"
+    },
+    {
+     "id": "or",
+     "text": "OR"
+    },
+    {
+     "id": "not",
+     "text": "NOT"
+    },
+    {
+     "id": "xor",
+     "text": "XOR"
+    }
+   ],
+   "targets": [
+    {
+     "id": "t_and",
+     "text": "Ausgang ist 1, wenn beide Eingänge 1 sind"
+    },
+    {
+     "id": "t_or",
+     "text": "Ausgang ist 1, wenn mindestens ein Eingang 1 ist"
+    },
+    {
+     "id": "t_not",
+     "text": "Invertiert den Eingang"
+    },
+    {
+     "id": "t_xor",
+     "text": "Ausgang ist 1, wenn die Eingänge verschieden sind"
+    }
+   ],
+   "solution": {
+    "and": "t_and",
+    "or": "t_or",
+    "not": "t_not",
+    "xor": "t_xor"
+   }
+  },
+  {
+   "id": "o1",
+   "type": "order",
+   "points": 2,
+   "prompt": "Sortiere die Einheiten von **klein nach groß**.",
+   "items": [
+    {
+     "id": "bit",
+     "text": "Bit"
+    },
+    {
+     "id": "byte",
+     "text": "Byte"
+    },
+    {
+     "id": "kb",
+     "text": "Kilobyte"
+    },
+    {
+     "id": "mb",
+     "text": "Megabyte"
+    },
+    {
+     "id": "gb",
+     "text": "Gigabyte"
+    }
+   ],
+   "solution": [
+    "bit",
+    "byte",
+    "kb",
+    "mb",
+    "gb"
+   ]
+  },
+  {
+   "id": "t1",
+   "type": "text",
+   "points": 1,
+   "prompt": "Welcher Dezimalzahl entspricht `1010`? (Zahl oder Wort)",
+   "placeholder": "Antwort",
+   "solution": {
+    "patterns": [
+     "\\s*(10|zehn)\\s*"
+    ],
+    "flags": "i"
+   },
+   "explain": "8 + 2 = 10"
+  },
+  {
+   "id": "n1",
+   "type": "number",
+   "points": 1,
+   "base": 2,
+   "unit": "(binär)",
+   "prompt": "Schreibe die Dezimalzahl **13** im Binärsystem.",
+   "solution": {
+    "value": 13,
+    "base": 2
+   },
+   "explain": "13 = 8 + 4 + 1 = 1101"
+  },
+  {
+   "id": "g1",
+   "type": "gaps",
+   "points": 3,
+   "prompt": "Ergänze die Lücken.",
+   "text": "Ein [[g1]] besteht aus [[g2]] Bit. Der Hexadezimalwert [[g3]] entspricht dezimal 255.",
+   "gaps": {
+    "g1": {
+     "options": [
+      "Nibble",
+      "Byte",
+      "Word"
+     ]
+    },
+    "g2": {
+     "size": 3
+    },
+    "g3": {
+     "size": 3
+    }
+   },
+   "solution": {
+    "g1": "Byte",
+    "g2": "8",
+    "g3": {
+     "patterns": [
+      "(0x)?ff"
+     ],
+     "flags": "i"
+    }
+   }
+  }
+ ]
+}

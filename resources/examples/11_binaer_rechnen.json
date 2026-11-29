@@ -1,0 +1,152 @@
+{
+ "v": 1,
+ "title": "Binär rechnen (Datensatz: a, b)",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "a": 93,
+  "b": 38
+ },
+ "derive": [
+  {
+   "name": "abin",
+   "fn": "bin",
+   "args": [
+    "a",
+    8
+   ],
+   "public": true
+  },
+  {
+   "name": "bbin",
+   "fn": "bin",
+   "args": [
+    "b",
+    8
+   ],
+   "public": true
+  },
+  {
+   "name": "sumbin",
+   "fn": "bin",
+   "args": [
+    "=a+b"
+   ]
+  },
+  {
+   "name": "diffbin",
+   "fn": "bin",
+   "args": [
+    "=a-b"
+   ]
+  },
+  {
+   "name": "negbin",
+   "fn": "twos",
+   "args": [
+    "=0-b",
+    8
+   ]
+  },
+  {
+   "name": "shlbin",
+   "fn": "bin",
+   "args": [
+    "=(a*4)%256",
+    8
+   ]
+  },
+  {
+   "name": "pc",
+   "fn": "popcount",
+   "args": [
+    "a"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "dec",
+   "type": "number",
+   "points": 1,
+   "prompt": "Welchen Dezimalwert hat `{{abin}}`?",
+   "solution": {
+    "value": "{{=a}}"
+   },
+   "explain": "{{abin}} = {{a}}"
+  },
+  {
+   "id": "pc",
+   "type": "number",
+   "points": 1,
+   "prompt": "Wie viele Einsen enthält `{{abin}}`?",
+   "solution": {
+    "value": "{{=pc}}"
+   }
+  },
+  {
+   "id": "add",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "placeholder": "Binärzahl",
+   "prompt": "Addiere binär: `{{abin}}` + `{{bbin}}`",
+   "solution": {
+    "patterns": [
+     "0*{{sumbin}}"
+    ]
+   },
+   "explain": "{{a}} + {{b}} = {{=a+b}} = {{sumbin}}"
+  },
+  {
+   "id": "sub",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "placeholder": "Binärzahl",
+   "prompt": "Subtrahiere binär: `{{abin}}` − `{{bbin}}`",
+   "solution": {
+    "patterns": [
+     "0*{{diffbin}}"
+    ]
+   },
+   "explain": "{{a}} − {{b}} = {{=a-b}} = {{diffbin}}"
+  },
+  {
+   "id": "neg",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "placeholder": "8 Bit",
+   "prompt": "Stelle **−{{b}}** im 8-Bit-**Zweierkomplement** dar.",
+   "solution": {
+    "exact": [
+     "{{negbin}}"
+    ]
+   },
+   "explain": "Zweierkomplement von {{b}}: Bits invertieren und 1 addieren → {{negbin}}"
+  },
+  {
+   "id": "shl",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "placeholder": "8 Bit",
+   "prompt": "Schiebe `{{abin}}` um **2 Stellen nach links** (8 Bit, links fällt weg, rechts Nullen).",
+   "solution": {
+    "exact": [
+     "{{shlbin}}"
+    ]
+   },
+   "explain": "Ergebnis: {{shlbin}}"
+  }
+ ],
+ "page": {
+  "html": "<div class=\"page\"><h1>Binär rechnen</h1>\n<lp-question q=\"dec\"></lp-question>\n<lp-question q=\"pc\"></lp-question>\n<lp-question q=\"add\"></lp-question>\n<lp-question q=\"sub\"></lp-question>\n<lp-question q=\"neg\"></lp-question>\n<lp-question q=\"shl\"></lp-question><div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div></div>",
+  "css": "\n:root { --lp-bg: transparent; }\n.page { max-width: 940px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 16px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.1rem); }\nh2 { margin: 0; font-size: 1.1rem; }\n.card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: var(--lp-radius); padding: clamp(10px, 2.5vw, 18px); display: grid; gap: 12px; min-width: 0; }\n.formula { font: 700 clamp(1.1rem, 4.2vw, 1.7rem) var(--lp-mono); overflow-wrap: anywhere; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }\n.tt-card { display: grid; gap: 6px; justify-items: center; padding: 8px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card2); }\n.pairs { display: grid; gap: 12px; }\n.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 10px; border: 2px solid var(--lp-border); border-radius: 14px; background: var(--lp-card2); }\n.pair[data-ok=\"1\"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }\n.pair[data-ok=\"0\"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }\n.pair .sel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }\n.pair .sel label { display: grid; gap: 2px; font-size: .8rem; color: var(--lp-muted); }\n.list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 600 1rem var(--lp-mono); }\n.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }\n.toggle { appearance: none; border: 2px solid var(--lp-border); background: var(--lp-card2); color: var(--lp-fg); border-radius: 12px; min-height: 54px; cursor: pointer; font: 700 .95rem var(--lp-mono); display: grid; place-items: center; line-height: 1.15; }\n.toggle[aria-pressed=\"true\"] { background: linear-gradient(160deg, var(--lp-primary), var(--lp-accent)); color: var(--lp-primary-fg); border-color: transparent; }\n.toggle.is-ok { outline: 3px solid var(--lp-ok); } .toggle.is-bad { outline: 3px solid var(--lp-bad); }\n.small { color: var(--lp-muted); font-size: .9rem; }\n",
+  "js": "",
+  "libs": []
+ }
+}

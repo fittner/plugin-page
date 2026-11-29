@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Plugin Page – Hilfe</title></head>
+<body>
+<h2>Plugin „Page“ – interaktive Lernseiten</h2>
+<p>Statt der eingeschränkten LeTTo-Fragenvorlage gestalten Sie eine <b>komplette Seite</b> selbst: freies HTML, CSS und JavaScript
+(Canvas, Simulationen, Diagramme, Animationen …). Eingaben der Schüler werden <b>serverseitig geprüft</b>; die Lösungen verlassen den Server nie.
+Die Seite skaliert am PC und am Handy, die Antworten liegen im LeTTo-Antwortfeld – ein Wechsel zwischen Geräten setzt dort fort, wo man aufgehört hat.</p>
+
+<h3>So geht es</h3>
+<ol>
+<li>Im Reiter <b>Aufgaben</b> Fragen anlegen (Auswahl, Zuordnung, Reihenfolge, Freitext mit Regex, Zahl, Lückentext, Mehrfachzahl, eigener Wert) und die Lösung eintragen.</li>
+<li>Ohne weitere Arbeit erscheint ein hübsches <b>Standardlayout</b>. Für eine eigene Optik im Reiter <b>Seite</b> HTML/CSS/JS schreiben und die Aufgaben mit <code>&lt;lp-question q="ID"&gt;</code> einbauen.</li>
+<li>Im Reiter <b>Vorschau</b> am PC-, Tablet- und Handy-Rahmen testen. „Testen“ bei Text- und Zahlaufgaben prüft Ihre Lösung mit einer Probeantwort.</li>
+<li>Im Reiter <b>Einstellungen &amp; Schutz</b> Höhe, Rückmeldung und Schutzmaßnahmen festlegen.</li>
+</ol>
+
+<h3>Fragetypen und Lösungen</h3>
+<table border="1" cellpadding="4">
+<tr><th>Typ</th><th>Antwort des Schülers</th><th>Lösung (<code>solution</code>)</th></tr>
+<tr><td><code>choice</code></td><td>ID oder Liste von IDs</td><td><code>{"correct":["b"]}</code>; bei mehreren Teilpunkte (richtig − falsch)/richtige, oder <code>"scoring":"all"</code></td></tr>
+<tr><td><code>match</code></td><td><code>{Element:Ziel}</code></td><td><code>{"i1":"t1","i2":"t2"}</code>; <code>capacity:"many"</code> = ein Ziel nimmt mehrere Elemente auf; <code>null</code> = Element bleibt unzugeordnet</td></tr>
+<tr><td><code>order</code></td><td>Liste von IDs</td><td>Liste in richtiger Reihenfolge; Teilpunkte je richtiger Position oder <code>"scoring":"all"</code></td></tr>
+<tr><td><code>text</code></td><td>Text</td><td><code>{"patterns":["regex"],"exact":["Text"],"reject":["regex"],"flags":"i","anchor":"full|search","mode":"any|all","partial":true}</code></td></tr>
+<tr><td><code>number</code></td><td>Zahl (auch „1,5“; mit <code>base</code> 2/8/16 Zahlensysteme)</td><td><code>{"value":3.5,"tol":0.1,"tolMode":"abs|rel|percent","alternatives":[..],"hints":true}</code>; Wert auch als Ausdruck <code>"{{=U/R}}"</code></td></tr>
+<tr><td><code>numbers</code></td><td><code>{Schlüssel:Zahl}</code></td><td><code>{"values":{"x":3,"y":"{{=a*2}}"},"tol":0.1}</code></td></tr>
+<tr><td><code>gaps</code></td><td><code>{Lücke:Text}</code></td><td>je Lücke Text oder Text-Lösung wie bei <code>text</code>; im <code>text</code> der Frage als <code>[[g1]]</code></td></tr>
+<tr><td><code>value</code></td><td>beliebiges JSON (aus eigenem JavaScript)</td><td><code>{"equals":[0,1,0],"oneOf":[..],"tol":0}</code>; individuell mit <code>{"equalsVar":"tt"}</code>; <code>"fraction":true</code> = Teilpunkte nach Anteil richtiger Listen-/Objekt-Einträge (Antwort enthält dann <code>detail.flags</code> zum Markieren)</td></tr>
+<tr><td><code>formula</code></td><td>logische Formel als Text (<code>A·B + !C</code>)</td><td><code>{"equivalentTo":"tt","vars":["A","B","C"],"maxLiterals":"minlits"}</code> – jede <i>gleichwertige</i> Formel ist richtig (Wahrheitstabellen-Vergleich, <code>x</code> = egal); zu lange bekommt 50 %</td></tr>
+<tr><td><code>kmapcover</code></td><td>Liste von Blöcken, je Liste der Feldnummern (Minterme)</td><td><code>{"tt":"tt"}</code> – Blöcke müssen Rechtecke aus 2<sup>k</sup> Feldern ohne Nullen sein (auch über den Rand); alle Einsen abdecken; volle Punkte nur mit minimaler Anzahl größter Blöcke</td></tr>
+</table>
+<p><b>Reguläre Ausdrücke</b> haben Python-Syntax (Modul <code>regex</code>). Standard: der Ausdruck muss auf die <i>ganze</i> Antwort passen (<code>anchor:"full"</code>); führende/folgende Leerzeichen werden entfernt, Mehrfach-Leerzeichen zusammengefasst.
+Jeder Ausdruck hat ein Zeitlimit von 0,5 s (Schutz vor endlos laufenden Mustern).</p>
+<p>Alle Fragen haben <code>id</code>, <code>type</code>, <code>points</code>, <code>prompt</code> (Text mit <code>**fett**</code>, <code>`code`</code>, <code>{{variable}}</code>) und optional <code>explain</code> (erscheint nach dem Prüfen).</p>
+
+<h3>Datensatz-Variablen (individuelle Zahlen je Schüler)</h3>
+<p>Variablen des LeTTo-Datensatzes können in Texten als <code>{{U}}</code>, in Rechnungen als <code>{{=U*U/R}}</code> und in Lösungen (<code>"value":"{{=U/R}}"</code>) verwendet werden.
+Das ist der wirksamste Schutz gegen Weitergeben von Antworten: jeder Schüler bekommt andere Werte. Mit <code>varDefaults</code> (Einstellungen) gelten Standardwerte, wenn LeTTo keine liefert.
+Im JavaScript: <code>Page.vars.U</code>.</p>
+
+<h3>HTML-Elemente</h3>
+<ul>
+<li><code>&lt;lp-question q="ID"&gt;</code> – zeigt die Aufgabe mit Eingabe und Rückmeldung (komplett per CSS gestaltbar, Variablen <code>--lp-*</code>).</li>
+<li><code>&lt;lp-check [ids="q1,q2"] [label="Prüfen"]&gt;</code> – Prüfen-Knopf. <code>&lt;lp-score [format="percent"]&gt;</code> – Punkte. <code>&lt;lp-progress&gt;</code> – Fortschrittsbalken. <code>&lt;lp-var name="U" unit&gt;</code> – Wert einer Variable.</li>
+<li>Platzhalter <code>{{name}}</code> und <code>{{=ausdruck}}</code> funktionieren im ganzen HTML.</li>
+</ul>
+
+<h3>JavaScript-API <code>Page</code></h3>
+<table border="1" cellpadding="4">
+<tr><td><code>Page.setAnswer(id, wert)</code></td><td>Antwort setzen (eigene Steuerelemente, Simulationen). Wird gespeichert und bei Geräte-Wechsel wiederhergestellt.</td></tr>
+<tr><td><code>Page.getAnswer(id)</code> · <code>Page.answers()</code></td><td>aktuelle Antwort(en); beim Laden ist die gespeicherte Antwort schon da.</td></tr>
+<tr><td><code>Page.on('answer'|'results'|'theme'|'ready', fn)</code></td><td>Ereignisse; <code>results</code> liefert <code>{results:[{id,state,score,detail,explain,reveal}], earned, max, fraction}</code>.</td></tr>
+<tr><td><code>Page.check(ids?)</code></td><td>Prüfen anstoßen (Promise) – normalerweise über <code>&lt;lp-check&gt;</code>.</td></tr>
+<tr><td><code>Page.vars</code> · <code>Page.units</code> · <code>Page.seed</code></td><td>Datensatz-Variablen, Einheiten, Startwert (je Schüler konstant, für Zufall mit <code>Page.rand('name')()</code> und <code>Page.shuffle(liste,'name')</code>).</td></tr>
+<tr><td><code>Page.saveState(obj)</code> · <code>Page.state</code></td><td>beliebigen Zustand (z. B. Position eines Objekts) mitspeichern.</td></tr>
+<tr><td><code>Page.canvas(eltern, {aspect|height, draw(ctx,w,h)})</code></td><td>Canvas mit Hochauflösung und automatischer Größenanpassung (Handy!). Rückgabe: <code>{ctx, redraw(), w, h}</code>.</td></tr>
+<tr><td><code>Page.pointer(el, {down,move,up,hover})</code></td><td>Maus und Touch vereinheitlicht, Koordinaten relativ zum Element.</td></tr>
+<tr><td><code>Page.mount(el, id)</code> · <code>Page.el(tag, props, ...kinder)</code> · <code>Page.toast(text)</code> · <code>Page.celebrate()</code> · <code>Page.active</code> · <code>Page.theme.dark</code></td><td>Aufgabe in ein Element setzen, DOM-Helfer, Meldung, Konfetti, Eingabe erlaubt?, dunkles Design?</td></tr>
+</table>
+<p>Die Seite läuft in einem <b>isolierten Fenster</b> (iframe, sandbox ohne same-origin): sie kann nicht auf LeTTo zugreifen, hat keine Cookies/localStorage. Bibliotheken (Matter.js, Chart.js, three.js) wählen Sie im Reiter „Seite“; three.js braucht <code>page.module=true</code> und <code>import * as THREE from 'three'</code>.</p>
+<p><b>Handy:</b> Layout mit CSS-Grid/Flex und <code>clamp()</code> responsiv bauen; Touch-Ziele mindestens 44 px. Höhe „automatisch“ wächst mit dem Inhalt; für Vollbild-Designs „Bildschirmhöhe“ wählen (nicht <code>100vh</code> mit automatischer Höhe!). Der Vollbild-Knopf oben rechts hilft am Handy.</p>
+
+<h3>Berechnete Werte (<code>derive</code>) – aus einem Beispiel viele Varianten</h3>
+<p>In LeTTo legen Sie wie bei normalen Fragen einen <b>Datensatz</b> an (z. B. <code>n</code> = ganze Zahl 1…255 oder <code>seed</code> = ganze Zahl 1…1000). Jeder Schüler bekommt einen anderen Datensatz.
+Das Plugin berechnet daraus <b>auf dem Server</b> weitere Werte; die Lösungen werden nie zum Browser geschickt. Beispiel:</p>
+<pre>"derive": [
+  {"name":"nbin","fn":"bin","args":["n",8],"public":true},   // für den Schüler sichtbar: {{nbin}}
+  {"name":"nbits","fn":"bits","args":["n",8]}                 // geheim: nur für die Lösung (equalsVar)
+]</pre>
+<p><code>args</code>: Name einer Variable, <code>"=ausdruck"</code> (Rechnung, z. B. <code>"=a+b"</code>), Zahl, Liste oder Text. Zufall kommt aus <code>seed</code> und dem Namen (je Schüler gleich, auf PC und Handy).
+Mit <code>varDefaults</code> laufen die Seiten auch ohne LeTTo-Datensatz (Vorschau).</p>
+<table border="1" cellpadding="4">
+<tr><th>Gruppe</th><th>Funktionen</th></tr>
+<tr><td>Zahlensysteme</td><td><code>bin(v,breite)</code> <code>hex(v,stellen)</code> <code>oct</code> <code>tobase(v,basis,breite)</code> <code>bits(v,breite)</code> (Liste) <code>twos(v,breite)</code> (Zweierkomplement) <code>frombase(text,basis)</code> <code>popcount(v)</code></td></tr>
+<tr><td>Zufall/Listen</td><td><code>rand_int(von,bis)</code> <code>rand_choice(liste)</code> <code>rand_sample(liste,k)</code> <code>perm(n)</code> <code>shuffle(liste)</code> <code>apply(liste,perm)</code> <code>invperm(perm)</code> <code>index(liste,i)</code> <code>where(liste,x)</code> <code>reverse</code> <code>len</code> <code>join</code> <code>concat</code> <code>upper</code> <code>lower</code> <code>id</code></td></tr>
+<tr><td>Logik</td><td><code>names(n)</code> <code>randtt(n,minEinsen,maxEinsen)</code> <code>randtt_dc(n,einsen,egal)</code> <code>randformula(namen,gatter)</code> <code>randformulas(k,namen,gatter)</code> <code>ttvals(formel,namen)</code> <code>netlist(formel)</code> <code>netlists(formeln)</code> <code>ones(tt)</code> <code>dcs(tt)</code> <code>mincount(tt)</code> <code>minlits(tt)</code> <code>gates2(k)</code> <code>gate_formulas(gatter)</code> <code>gate_tts(gatter)</code> <code>match3(inv1,inv2)</code> <code>mux_cofactors(tt,namen,nsel)</code> <code>labelmap(perm,breite)</code></td></tr>
+</table>
+<p>Fertige Beispiele (Konfigurationsdialog → „JSON &amp; Beispiele“): Binär-Schalter, Binär rechnen, Hexadezimal, Wahrheitstabelle ausfüllen, Formel/IEC-Symbol/Wahrheitstabelle zuordnen, KV-Diagramm (ausfüllen, Blöcke, Minimalform), Multiplexer/Demultiplexer, Gatterschaltung ↔ Formel. Sie sind vorlagenfähig: Aufgaben ändern, Seite anpassen, <code>derive</code> erweitern.
+Wie viele Varianten ergibt ein Beispiel? Zahlen-Beispiele je nach Datensatzbereich Hunderte bis Tausende, die Logik-Beispiele mit <code>seed</code> Tausende (z. B. Zuordnung: über 200 000 Kombinationen).</p>
+<p><b>Logik-Bausteine</b> (Bibliothek „Logik-Bausteine“ im Reiter Seite): <code>LpLogic.gateSymbol('NAND')</code> (IEC-Symbole), <code>LpLogic.circuit(el, netlist)</code>, <code>LpLogic.truthTable(el,{inputs,columns})</code> (auch zum Ausfüllen), <code>LpLogic.kmap(el,{vars,mode:'fill'|'group'|'view'})</code>, <code>LpLogic.mux(...)</code>, <code>LpLogic.demux(...)</code>, <code>LpLogic.pretty(formel)</code>.
+Formel-Eingabe der Schüler: <code>·</code> oder <code>&amp;</code> (UND), <code>+</code> oder <code>|</code> (ODER), <code>^</code> oder <code>⊕</code> (XOR), <code>!</code>, <code>¬</code>, <code>~</code> oder <code>'</code> (NICHT), Wörter AND/OR/XOR/NAND/NOR/XNOR/NOT.</p>
+
+<h3>Rückmeldung und Bewertung</h3>
+<ul>
+<li>Bewertet wird <b>immer</b> serverseitig beim Abgeben durch LeTTo (<code>/open/score</code>): Punkte = Summe der Aufgaben-Punkte × Anteil richtig. In der Auswertung stehen je Frage das Ergebnis sowie Bearbeitungszeit und Fokusverluste.</li>
+<li>„Prüfen im Browser“ ist ein Übungs-Feature: <i>auto</i> (aus, wenn LeTTo im Test keinen Prüfen-Knopf zeigt), <i>on</i>, <i>off</i>. Bei <i>off</i> kann der Browser keine Lösung abfragen. Das Prüfen ist je Client und Minute begrenzt; „Max. Prüfungen“ gilt je Seitenaufruf (Neuladen setzt zurück).</li>
+<li>Detailgrad: nur richtig/falsch · mit Hinweisen und Erklärung · mit Lösung.</li>
+<li><b>Schreiben Sie Lösungen nie in HTML/CSS/JS</b> – dieser Teil ist für Schüler lesbar. Lösungen gehören ausschließlich in <code>solution</code>.</li>
+</ul>
+
+<h3>Schutz vor Abschreiben, Screenshots und KI – was geht und was nicht</h3>
+<p>Eine Webseite kann <b>keine</b> Bildschirmfotos, Screenshots oder Handyfotos verhindern. Das Plugin bietet Abschreckung und Nachvollziehbarkeit:</p>
+<ul>
+<li>Markieren, Kopieren, Kontextmenü, Drucken und Einfügen sperren; Zwischenablage bei Druck-Taste leeren.</li>
+<li>Fokusverlust/Tabwechsel/Vollbild-Verlassen/Einfügen werden gezählt und in der Auswertung angezeigt; optional wird der Inhalt unscharf, solange das Fenster nicht im Vordergrund ist.</li>
+<li>Wasserzeichen (Zeit, Sitzungs-ID) erschwert das Weitergeben von Screenshots. Vollbild kann erzwungen werden.</li>
+<li>„Texte nicht als DOM-Text“ erschwert das automatische Auslesen durch KI-Browser-Erweiterungen (Nachteil: eingeschränkte Barrierefreiheit).</li>
+<li><b>Wirksamer:</b> individuelle Zahlen über Datensätze, interaktive Aufgaben (Regler, Ziehen, Simulation), bei denen das Beschreiben für eine KI länger dauert als das Lösen, und Aufgaben ohne eindeutig im Text stehende Lösung.</li>
+<li><b>Windows 11 / Android mit verwaltetem Chrome:</b> die Chrome-Richtlinie <code>DisableScreenshots</code> sperrt Screenshots über Tastenkürzel und Erweiterungs-APIs (auf Windows/macOS/Linux nicht aber Betriebssystem- oder Fremdprogramme wie das Snipping Tool; die Wirkung auf Android bitte am Schulgerät prüfen). Das wird per Gruppenrichtlinie/MDM eingestellt, nicht im Plugin. Für echte Prüfungen: Aufsicht, Prüfungsmodus (Kiosk) oder Geräte-Sperre.</li>
+</ul>
+
+<h3>Prompt-Vorlage, um mit einer KI eine Seite zu erzeugen</h3>
+<pre>Erstelle für das LeTTo-Plugin "Page" eine Konfiguration (JSON) zum Thema: &lt;THEMA&gt;. Schüler: &lt;KLASSE&gt;.
+Verwende die Fragetypen choice, match, order, text, number, numbers, gaps, value mit "solution".
+Schreibe in page.html/page.css/page.js eine moderne, handytaugliche Seite (CSS-Grid, clamp(), Touch-Ziele ≥ 44 px) mit
+einer interaktiven Simulation (Page.canvas, Page.setAnswer). Baue Aufgaben mit &lt;lp-question q="ID"&gt;, &lt;lp-check&gt;, &lt;lp-score&gt; ein.
+Keine Lösungen in HTML/JS. Nutze Datensatz-Variablen {{U}} und Lösungen wie "{{=U/R}}". Gib nur das JSON aus.</pre>
+
+<h3>Technik und Wartung</h3>
+<ul>
+<li>Der Server erzeugt für jeden Seitenaufruf ein verschlüsseltes Ticket (AES/HMAC, Schlüssel <code>/data/secret.key</code> oder <code>PLUGIN_SECRET</code>); Schüler können es weder lesen noch ändern. Gültigkeit 3 Tage.</li>
+<li>Bei mehreren Instanzen denselben <code>PLUGIN_SECRET</code> setzen.</li>
+<li>Bibliotheken: Ace 1.44.0 (Editor), Matter.js 0.20.0, Chart.js 4.4.7, three.js r170 (siehe <code>resources/vendor/libs/LICENSES.txt</code>). Bei Aktualisierung diese Hilfe und die README anpassen.</li>
+</ul>
+</body></html>

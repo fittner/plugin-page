@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+.venv/
+.git/
+.pytest_cache/
+tests/
+yml/
+proxy/
+*.md

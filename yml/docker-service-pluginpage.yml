@@ -1,0 +1,47 @@
+networks:
+  nw-letto:
+    external: true
+
+# Der Name bestimmt das Projekt und sollte bei jeder yml-Datei unterschiedlich sein
+name: page-plugin
+
+services:
+  pageplugin:
+    image: "${PLUGIN_IMAGE:-letto-plugin-page}:${PLUGIN_IMAGE_TAG:-latest}"
+    restart: always
+    networks:
+      - nw-letto
+    hostname: PagePlugin
+    container_name: PagePlugin
+    deploy:
+      resources:
+        limits:
+          memory: "${PLUGIN_MEMORY_LIMIT:-300m}"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "2m"
+        max-file: "3"
+    volumes:
+      # enthaelt den Schluessel fuer die Pruef-Tickets (secret.key) - bleibt bei Updates erhalten
+      - ${VOLUME_PLUGINPAGE_DATA:-/opt/letto/docker/storage/pluginpage}:/data
+      - ${VOLUME_LOG:-/opt/letto/docker/storage/log}/pluginpage:/log
+    ports:
+      - "8210:8080"
+    environment:
+      TZ: ${TIMEZONE:-Europe/Berlin}
+      LC_ALL: ${LOCALE:-de_DE.UTF-8}
+      SERVICEPATH: "/pluginpage"
+      RESOURCE_DIR: "/app/resources"
+      PLUGIN_DATA_DIR: "/data"
+      # Optional: eigenes Geheimnis statt secret.key (wichtig bei mehreren Instanzen hinter einem Load-Balancer)
+      PLUGIN_SECRET: ${PLUGIN_SECRET:-}
+      network_letto_address: PagePlugin
+      docker_container_name: PagePlugin
+      letto_user_user_password: ${SERVICE_USER_PASSWORD}
+      letto_setup_uri: ${LETTO_SETUP_URI:-http://letto-setup.nw-letto:8096}
+      letto_plugin_uri_intern: ${LETTO_PLUGIN_URI_INTERN:-http://PagePlugin.nw-letto:8080}
+      letto_plugin_uri_extern: ${LETTO_PLUGIN_URI_EXTERN:-https://${SERVER_NAME}/pluginpage}
+      PluginPageLogLevel: ${PLUGIN_PAGE_LOG_LEVEL:-INFO}
+      PLUGIN_DEV_UI: ${PLUGIN_DEV_UI:-false}
+      PLUGIN_REGISTER_ON_READY: ${PLUGIN_REGISTER_ON_READY:-true}

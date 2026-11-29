@@ -1,0 +1,94 @@
+{
+ "v": 1,
+ "title": "Binär-Schalter (eigene Oberfläche, Datensatz-Varianten)",
+ "page": {
+  "html": "\n<div class=\"stage\">\n  <h1>Binär-Schalter</h1>\n  <p class=\"lead\">Tippe auf die Schalter, um Bits zu setzen. Der Dezimalwert wird live berechnet.</p>\n  <div id=\"bits\" class=\"bits\" role=\"group\" aria-label=\"8 Bit\"></div>\n  <div class=\"readout\"><span id=\"bin\">00000000</span><span class=\"eq\">=</span><span id=\"dec\">0</span></div>\n  <lp-question q=\"target\"></lp-question>\n  <lp-question q=\"dec\"></lp-question>\n  <lp-question q=\"hex\"></lp-question>\n  <div class=\"actions\"><lp-check label=\"Antworten prüfen\"></lp-check><lp-score></lp-score></div>\n</div>\n",
+  "css": "\n:root { --lp-bg: transparent; --lp-fg: #eaf6ff; --lp-card: rgba(255,255,255,.08); --lp-card2: rgba(255,255,255,.12);\n  --lp-border: rgba(255,255,255,.22); --lp-primary: #22d3ee; --lp-accent: #a78bfa; --lp-primary-fg: #06202a; --lp-muted: #b6c8d9; }\nhtml { background: radial-gradient(1200px 700px at 15% -10%, #1e3a8a 0, transparent 60%), radial-gradient(900px 600px at 100% 10%, #6d28d9 0, transparent 55%), #0b1020; min-height: 100%; }\n.stage { max-width: 860px; margin: 0 auto; padding: clamp(14px, 4vw, 36px); display: grid; gap: 18px; }\nh1 { font-size: clamp(1.6rem, 6vw, 2.6rem); background: linear-gradient(90deg, #22d3ee, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 0; }\n.lead { margin: 0; color: var(--lp-muted); }\n.bits { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 10px; }\n.bit { appearance: none; border: 1px solid var(--lp-border); border-radius: 16px; padding: 10px 4px 12px; color: var(--lp-fg); cursor: pointer;\n  background: var(--lp-card); display: grid; gap: 6px; justify-items: center; transition: transform .1s, background .2s, box-shadow .2s; min-height: 92px; }\n.bit:active { transform: scale(.95); }\n.bit .w { font-size: .8rem; color: var(--lp-muted); }\n.bit .v { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }\n.bit[aria-pressed=\"true\"] { background: linear-gradient(160deg, #22d3ee, #6366f1); color: #04141c; box-shadow: 0 0 24px rgba(34,211,238,.55); }\n.bit[aria-pressed=\"true\"] .w { color: #04141ccc; }\n.bits[data-state=\"correct\"] .bit[aria-pressed=\"true\"] { background: linear-gradient(160deg, #4ade80, #22c55e); box-shadow: 0 0 24px rgba(74,222,128,.6); }\n.bits[data-state=\"wrong\"] .bit[aria-pressed=\"true\"] { background: linear-gradient(160deg, #fb7185, #ef4444); box-shadow: 0 0 24px rgba(248,113,113,.55); }\n.readout { display: flex; gap: 14px; align-items: baseline; justify-content: center; font: 700 clamp(1.4rem, 7vw, 2.4rem) var(--lp-mono); flex-wrap: wrap; }\n.readout .eq { color: var(--lp-muted); }\n#dec { color: #22d3ee; min-width: 3ch; text-align: right; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n",
+  "js": "\nconst weights = [128, 64, 32, 16, 8, 4, 2, 1];\nconst holder = document.getElementById('bits');\nlet bits = Array.isArray(Page.getAnswer('target')) ? Page.getAnswer('target').slice() : Array(8).fill(0);\n\nweights.forEach((w, i) => {\n  holder.append(Page.el('button', { type: 'button', class: 'bit', 'data-i': i, 'aria-pressed': 'false', 'aria-label': 'Bit mit Wert ' + w,\n    onclick() { if (!Page.active) return; bits[i] = bits[i] ? 0 : 1; save(); } },\n    Page.el('span', { class: 'w', text: w }), Page.el('span', { class: 'v', text: '0' })));\n});\n\nfunction draw() {\n  holder.querySelectorAll('.bit').forEach((b, i) => { b.setAttribute('aria-pressed', bits[i] ? 'true' : 'false'); b.querySelector('.v').textContent = bits[i]; });\n  document.getElementById('bin').textContent = bits.join('');\n  document.getElementById('dec').textContent = bits.reduce((s, b, i) => s + b * weights[i], 0);\n}\nfunction save() { holder.dataset.state = ''; Page.setAnswer('target', bits.slice()); draw(); }\n\n// Wenn die Antwort von außen kommt (z. B. Wechsel PC <-> Handy), Anzeige aktualisieren\nPage.on('results', d => { const r = d.results.find(x => x.id === 'target'); holder.dataset.state = r ? r.state : ''; });\ndraw();\n",
+  "libs": []
+ },
+ "view": {
+  "height": "auto",
+  "minHeight": 520,
+  "theme": "dark",
+  "background": "#0b1020"
+ },
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "n": 77,
+  "m": 181
+ },
+ "derive": [
+  {
+   "name": "nbits",
+   "fn": "bits",
+   "args": [
+    "n",
+    8
+   ]
+  },
+  {
+   "name": "nbin",
+   "fn": "bin",
+   "args": [
+    "n",
+    8
+   ]
+  },
+  {
+   "name": "mbin",
+   "fn": "bin",
+   "args": [
+    "m",
+    8
+   ],
+   "public": true
+  },
+  {
+   "name": "mhex",
+   "fn": "hex",
+   "args": [
+    "m"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "target",
+   "type": "value",
+   "points": 2,
+   "prompt": "Stelle die Zahl **{{n}}** im Binärsystem dar.",
+   "solution": {
+    "equalsVar": "nbits"
+   },
+   "explain": "{{n}} = {{nbin}}"
+  },
+  {
+   "id": "dec",
+   "type": "number",
+   "points": 1,
+   "prompt": "Welchen Dezimalwert hat die Binärzahl `{{mbin}}`?",
+   "inputmode": "numeric",
+   "solution": {
+    "value": "{{=m}}"
+   }
+  },
+  {
+   "id": "hex",
+   "type": "text",
+   "points": 1,
+   "mono": true,
+   "prompt": "Schreibe `{{mbin}}` hexadezimal (ohne Präfix).",
+   "solution": {
+    "patterns": [
+     "(0x)?0*{{mhex}}"
+    ],
+    "flags": "i"
+   },
+   "explain": "{{mbin}} = {{mhex}} (hex)"
+  }
+ ]
+}

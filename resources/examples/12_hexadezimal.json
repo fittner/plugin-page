@@ -1,0 +1,206 @@
+{
+ "v": 1,
+ "title": "Hexadezimal (Datensatz: x, h1, h2, y, z, r, g, b)",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "x": 2748,
+  "h1": 74,
+  "h2": 91,
+  "y": 181,
+  "z": 202,
+  "r": 255,
+  "g": 140,
+  "b": 0
+ },
+ "derive": [
+  {
+   "name": "xhex",
+   "fn": "hex",
+   "args": [
+    "x"
+   ]
+  },
+  {
+   "name": "h1hex",
+   "fn": "hex",
+   "args": [
+    "h1",
+    2
+   ],
+   "public": true
+  },
+  {
+   "name": "h2hex",
+   "fn": "hex",
+   "args": [
+    "h2",
+    2
+   ],
+   "public": true
+  },
+  {
+   "name": "sumhex",
+   "fn": "hex",
+   "args": [
+    "=h1+h2"
+   ]
+  },
+  {
+   "name": "ybin",
+   "fn": "bin",
+   "args": [
+    "y",
+    8
+   ],
+   "public": true
+  },
+  {
+   "name": "yhex",
+   "fn": "hex",
+   "args": [
+    "y",
+    2
+   ]
+  },
+  {
+   "name": "zhex",
+   "fn": "hex",
+   "args": [
+    "z",
+    2
+   ],
+   "public": true
+  },
+  {
+   "name": "zbin",
+   "fn": "bin",
+   "args": [
+    "z",
+    8
+   ]
+  },
+  {
+   "name": "rh",
+   "fn": "hex",
+   "args": [
+    "r",
+    2
+   ]
+  },
+  {
+   "name": "gh",
+   "fn": "hex",
+   "args": [
+    "g",
+    2
+   ]
+  },
+  {
+   "name": "bh",
+   "fn": "hex",
+   "args": [
+    "b",
+    2
+   ]
+  },
+  {
+   "name": "rgb",
+   "fn": "concat",
+   "args": [
+    "rh",
+    "gh",
+    "bh"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "d2h",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "prompt": "Wandle **{{x}}** (dezimal) ins Hexadezimalsystem um.",
+   "solution": {
+    "patterns": [
+     "(0x)?0*{{xhex}}"
+    ],
+    "flags": "i"
+   },
+   "explain": "{{x}} = {{xhex}} (hex)"
+  },
+  {
+   "id": "h2d",
+   "type": "number",
+   "points": 1,
+   "prompt": "Wandle `{{h1hex}}` (hexadezimal) ins Dezimalsystem um.",
+   "solution": {
+    "value": "{{=h1}}"
+   },
+   "explain": "{{h1hex}}₁₆ = {{h1}}"
+  },
+  {
+   "id": "hadd",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "prompt": "Addiere hexadezimal: `{{h1hex}}` + `{{h2hex}}`",
+   "solution": {
+    "patterns": [
+     "(0x)?0*{{sumhex}}"
+    ],
+    "flags": "i"
+   },
+   "explain": "{{h1}} + {{h2}} = {{=h1+h2}} = {{sumhex}}₁₆"
+  },
+  {
+   "id": "b2h",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "prompt": "Schreibe `{{ybin}}` hexadezimal (2 Nibbles).",
+   "solution": {
+    "patterns": [
+     "(0x)?{{yhex}}"
+    ],
+    "flags": "i"
+   },
+   "explain": "{{ybin}} → {{yhex}}"
+  },
+  {
+   "id": "h2b",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "prompt": "Schreibe `{{zhex}}` (hex) als 8-stellige Binärzahl.",
+   "solution": {
+    "exact": [
+     "{{zbin}}"
+    ]
+   },
+   "explain": "{{zhex}} → {{zbin}}"
+  },
+  {
+   "id": "rgb",
+   "type": "text",
+   "points": 2,
+   "mono": true,
+   "prompt": "Wie lautet der HTML-Farbcode `#RRGGBB` für rgb({{r}}, {{g}}, {{b}})?",
+   "solution": {
+    "patterns": [
+     "#?{{rgb}}"
+    ],
+    "flags": "i"
+   },
+   "explain": "#{{rgb}}"
+  }
+ ],
+ "page": {
+  "html": "<div class=\"page\"><h1>Hexadezimalsystem</h1>\n<lp-question q=\"d2h\"></lp-question>\n<lp-question q=\"h2d\"></lp-question>\n<lp-question q=\"hadd\"></lp-question>\n<lp-question q=\"b2h\"></lp-question>\n<lp-question q=\"h2b\"></lp-question>\n<lp-question q=\"rgb\"></lp-question><div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div></div>",
+  "css": "\n:root { --lp-bg: transparent; }\n.page { max-width: 940px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 16px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.1rem); }\nh2 { margin: 0; font-size: 1.1rem; }\n.card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: var(--lp-radius); padding: clamp(10px, 2.5vw, 18px); display: grid; gap: 12px; min-width: 0; }\n.formula { font: 700 clamp(1.1rem, 4.2vw, 1.7rem) var(--lp-mono); overflow-wrap: anywhere; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }\n.tt-card { display: grid; gap: 6px; justify-items: center; padding: 8px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card2); }\n.pairs { display: grid; gap: 12px; }\n.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 10px; border: 2px solid var(--lp-border); border-radius: 14px; background: var(--lp-card2); }\n.pair[data-ok=\"1\"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }\n.pair[data-ok=\"0\"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }\n.pair .sel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }\n.pair .sel label { display: grid; gap: 2px; font-size: .8rem; color: var(--lp-muted); }\n.list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 600 1rem var(--lp-mono); }\n.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }\n.toggle { appearance: none; border: 2px solid var(--lp-border); background: var(--lp-card2); color: var(--lp-fg); border-radius: 12px; min-height: 54px; cursor: pointer; font: 700 .95rem var(--lp-mono); display: grid; place-items: center; line-height: 1.15; }\n.toggle[aria-pressed=\"true\"] { background: linear-gradient(160deg, var(--lp-primary), var(--lp-accent)); color: var(--lp-primary-fg); border-color: transparent; }\n.toggle.is-ok { outline: 3px solid var(--lp-ok); } .toggle.is-bad { outline: 3px solid var(--lp-bad); }\n.small { color: var(--lp-muted); font-size: .9rem; }\n",
+  "js": "",
+  "libs": []
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "v": 1,
+ "title": "Wahrheitstabelle ausfüllen (Datensatz: seed)",
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "varDefaults": {
+  "seed": 7
+ },
+ "derive": [
+  {
+   "name": "f",
+   "fn": "randformula",
+   "args": [
+    [
+     "A",
+     "B",
+     "C"
+    ],
+    3
+   ],
+   "public": true
+  },
+  {
+   "name": "net",
+   "fn": "netlist",
+   "args": [
+    "f"
+   ],
+   "public": true
+  },
+  {
+   "name": "tt",
+   "fn": "ttvals",
+   "args": [
+    "f",
+    [
+     "A",
+     "B",
+     "C"
+    ]
+   ]
+  }
+ ],
+ "page": {
+  "html": "<div class=\"page\"><h1>Wahrheitstabelle ausfüllen</h1>\n\n<div class=\"card\"><h2>Schaltung und Formel</h2><div id=\"circ\"></div><div class=\"formula\" id=\"formula\"></div></div>\n<div class=\"card\"><h2>Fülle die Spalte Y aus</h2><p class=\"small\">Tippe auf ein Feld: ? → 0 → 1</p><div id=\"tt\"></div></div>\n<lp-question q=\"tt\"></lp-question><div class=\"actions\"><lp-check></lp-check><lp-score></lp-score></div></div>",
+  "css": "\n:root { --lp-bg: transparent; }\n.page { max-width: 940px; margin: 0 auto; padding: clamp(10px, 3vw, 26px); display: grid; gap: 16px; }\nh1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.1rem); }\nh2 { margin: 0; font-size: 1.1rem; }\n.card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: var(--lp-radius); padding: clamp(10px, 2.5vw, 18px); display: grid; gap: 12px; min-width: 0; }\n.formula { font: 700 clamp(1.1rem, 4.2vw, 1.7rem) var(--lp-mono); overflow-wrap: anywhere; }\n.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }\n.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }\n.tt-card { display: grid; gap: 6px; justify-items: center; padding: 8px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card2); }\n.pairs { display: grid; gap: 12px; }\n.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 10px; border: 2px solid var(--lp-border); border-radius: 14px; background: var(--lp-card2); }\n.pair[data-ok=\"1\"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }\n.pair[data-ok=\"0\"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }\n.pair .sel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }\n.pair .sel label { display: grid; gap: 2px; font-size: .8rem; color: var(--lp-muted); }\n.list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font: 600 1rem var(--lp-mono); }\n.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }\n.toggle { appearance: none; border: 2px solid var(--lp-border); background: var(--lp-card2); color: var(--lp-fg); border-radius: 12px; min-height: 54px; cursor: pointer; font: 700 .95rem var(--lp-mono); display: grid; place-items: center; line-height: 1.15; }\n.toggle[aria-pressed=\"true\"] { background: linear-gradient(160deg, var(--lp-primary), var(--lp-accent)); color: var(--lp-primary-fg); border-color: transparent; }\n.toggle.is-ok { outline: 3px solid var(--lp-ok); } .toggle.is-bad { outline: 3px solid var(--lp-bad); }\n.small { color: var(--lp-muted); font-size: .9rem; }\n",
+  "js": "\nconst names = ['A', 'B', 'C'];\nLpLogic.circuit('#circ', Page.vars.net, { outLabel: 'Y' });\ndocument.getElementById('formula').textContent = 'Y = ' + LpLogic.pretty(Page.vars.f);\nconst saved = Page.getAnswer('tt');\nconst table = LpLogic.truthTable('#tt', { inputs: names, allowX: false,\n  columns: [{ id: 'y', name: 'Y', editable: true, values: Array.isArray(saved) ? saved : undefined }],\n  onChange: (id, values) => Page.setAnswer('tt', values) });\nPage.on('results', d => { const r = d.results.find(x => x.id === 'tt'); if (r && r.detail && r.detail.flags) table.mark('y', r.detail.flags); });\n",
+  "libs": [
+   "logic"
+  ]
+ },
+ "questions": [
+  {
+   "id": "tt",
+   "type": "value",
+   "points": 4,
+   "prompt": "Bestimme Y für alle 8 Eingangskombinationen.",
+   "solution": {
+    "equalsVar": "tt",
+    "fraction": true
+   },
+   "explain": "Y = {{f}}"
+  }
+ ]
+}

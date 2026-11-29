@@ -1,0 +1,9 @@
+Gebuendelte Bibliotheken (werden vom Plugin-Server ausgeliefert, kein Internet im Klassenzimmer noetig)
+
+matter.min.js       Matter.js 0.20.0   MIT License  https://brm.io/matter-js/
+chart.umd.js        Chart.js 4.4.7     MIT License  https://www.chartjs.org/
+three.module.min.js three.js r170      MIT License  https://threejs.org/
+
+MIT License - Copyright (c) der jeweiligen Autoren. Die vollstaendigen Lizenztexte stehen im Kopf der jeweiligen Dateien
+bzw. in den npm-Paketen (matter-js, chart.js, three).
+Neue Version einspielen: Datei ersetzen und diese Liste sowie die Hilfe (resources/help/Page.html) aktualisieren.

@@ -1,0 +1,55 @@
+{
+ "v": 1,
+ "title": "Rechenaufgabe mit Datensatz-Variablen",
+ "varDefaults": {
+  "U": 12,
+  "R": 24
+ },
+ "feedback": {
+  "mode": "on",
+  "level": "detail"
+ },
+ "questions": [
+  {
+   "id": "i",
+   "type": "number",
+   "points": 2,
+   "unit": "A",
+   "inputmode": "decimal",
+   "prompt": "An einem Widerstand von **{{R}} Ω** liegt eine Spannung von **{{U}} V**. Berechne den Strom.",
+   "solution": {
+    "value": "{{=U/R}}",
+    "tol": 1,
+    "tolMode": "percent",
+    "hints": true
+   },
+   "explain": "I = U / R = {{U}} V / {{R}} Ω = {{=U/R}} A"
+  },
+  {
+   "id": "p",
+   "type": "number",
+   "points": 1,
+   "unit": "W",
+   "prompt": "Welche Leistung wird dabei umgesetzt?",
+   "solution": {
+    "value": "{{=U*U/R}}",
+    "tol": 1,
+    "tolMode": "percent"
+   },
+   "explain": "P = U² / R = {{=U*U/R}} W"
+  },
+  {
+   "id": "t",
+   "type": "text",
+   "points": 1,
+   "prompt": "Wie heißt die Einheit des Widerstands? (Wort oder Symbol)",
+   "solution": {
+    "patterns": [
+     "ohm",
+     "Ω"
+    ],
+    "flags": "i"
+   }
+  }
+ ]
+}
