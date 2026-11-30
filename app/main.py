@@ -513,7 +513,7 @@ def ping() -> str:
 
 @app.get("/version", response_class=PlainTextResponse)
 def version() -> str:
-    return S.CONF_VERSION
+    return f"{S.CONF_VERSION} ({os.getenv('PLUGIN_BUILD_HASH', 'unknown')})"
 
 
 @app.get("/info", response_model=ServiceInfoDTO)

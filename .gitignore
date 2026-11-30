@@ -6,3 +6,5 @@ __pycache__/
 .env
 .env.*
 /data/
+/.docker-test/
+!.env.docker-local.example

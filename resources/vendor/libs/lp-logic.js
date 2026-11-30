@@ -40,10 +40,9 @@ table.lpl-tt{border-collapse:collapse;font-variant-numeric:tabular-nums}
 .lpl-cell[data-v="?"]{color:var(--lp-muted)}
 .lpl-ok{background:var(--lp-ok-bg)!important}.lpl-bad{background:var(--lp-bad-bg)!important}
 table.lpl-kv{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-.lpl-kv th{font:700 .85rem var(--lp-mono);color:var(--lp-muted);padding:4px 8px;text-align:center;background:var(--lp-card2);border:1px solid var(--lp-border)}
-.lpl-kv th.corner{position:relative;min-width:64px;height:48px;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--lp-border) 50%,transparent calc(50% + 1px)),var(--lp-card2)}
-.lpl-kv th.corner span{position:absolute;font-size:.8rem;color:var(--lp-fg)}
-.lpl-kv th.corner .r{left:6px;bottom:3px}.lpl-kv th.corner .c{right:6px;top:3px}
+.lpl-kv th{font:700 .85rem var(--lp-mono);color:var(--lp-muted);padding:4px 8px;text-align:center;white-space:nowrap;background:var(--lp-card2);border:1px solid var(--lp-border)}
+.lpl-kv th.corner{min-width:64px}
+.lpl-kv th .neg{text-decoration:overline}
 .lpl-kv td{border:1px solid var(--lp-border);width:clamp(46px,11vw,70px);height:clamp(46px,11vw,70px);padding:0;position:relative;background:var(--lp-card2);text-align:center}
 .lpl-kv td .idx{position:absolute;right:3px;bottom:1px;font:600 10px var(--lp-mono);color:var(--lp-muted);pointer-events:none}
 .lpl-kv td .cell{appearance:none;border:0;background:transparent;width:100%;height:100%;font:800 1.3rem var(--lp-mono);color:inherit;cursor:pointer;touch-action:manipulation}
@@ -157,7 +156,7 @@ function truthTable(parent, cfg) {
 // ------------------------------------------------------------------------------------------------
 // KV-Diagramm
 // ------------------------------------------------------------------------------------------------
-const GRAY = {0: [0], 1: [0, 1], 2: [0, 1, 3, 2]};
+const GRAY = {0: [0], 1: [1, 0], 2: [3, 1, 0, 2]};
 const COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
 function kmap(parent, cfg) {
     const w = holder(parent);
@@ -170,14 +169,21 @@ function kmap(parent, cfg) {
     let groups = [], selection = new Set();
     const editable = active() && mode !== 'view';
     const cellEl = new Map(), tdEl = new Map();
-    const code = (c, k) => c.toString(2).padStart(k, '0');
-    const head = el('tr', {}, el('th', {class: 'corner'}, el('span', {class: 'r', text: vars.slice(0, rb).join('')}), el('span', {class: 'c', text: vars.slice(rb).join('')})),
-        colCodes.map(c => el('th', {text: code(c, cb)})));
+    function heading(names, code, scope) {
+        const bits = bitsOf(code, names.length);
+        const terms = names.flatMap((name, i) => [
+            ...(i ? [' ∧ '] : []),
+            el('span', {class: bits[i] ? '' : 'neg', text: name}),
+        ]);
+        return el('th', {scope, 'aria-label': names.map((name, i) => (bits[i] ? '' : 'nicht ') + name).join(' und ')}, terms);
+    }
+    const head = el('tr', {}, el('th', {class: 'corner'}),
+        colCodes.map(c => heading(vars.slice(0, cb), c, 'col')));
     const body = el('tbody');
     rowCodes.forEach(rc => {
-        const tr = el('tr', {}, el('th', {text: code(rc, rb)}));
+        const tr = el('tr', {}, heading(vars.slice(cb), rc, 'row'));
         colCodes.forEach(cc => {
-            const m = (rc << cb) | cc;
+            const m = (cc << rb) | rc;
             const td = el('td', {}, el('span', {class: 'idx', text: m}));
             const content = (mode === 'fill' && editable) ? el('button', {type: 'button', class: 'cell', 'aria-label': 'Feld ' + m, onclick() {
                 const order = cfg.allowX ? [null, 0, 1, 'x'] : [null, 0, 1];
@@ -238,6 +244,9 @@ function kmap(parent, cfg) {
 // Schaltung aus Netzliste
 // ------------------------------------------------------------------------------------------------
 function circuit(parent, net, opts = {}) {
+    // Kanal-Routing: jedes Gatter hat eine eigene Zeile, jede Gatter-zu-Gatter-Leitung eine eigene senkrechte Spur im
+    // Kanal vor der Gatter-Spalte. Waagrechte Leitungen liegen nur in der Zeile ihres Quell- bzw. Zielgatters,
+    // senkrechte Leitungen nur in Kanälen -> Leitungen laufen nie übereinander, sie kreuzen sich höchstens senkrecht.
     const w = holder(parent);
     const inputs = net.inputs, nodes = net.nodes;
     const byId = Object.fromEntries(nodes.map(nd => [nd.id, nd]));
@@ -245,43 +254,75 @@ function circuit(parent, net, opts = {}) {
     const lv = id => id in byId ? (level[id] ??= 1 + Math.max(0, ...byId[id].in.map(lv))) : 0;
     nodes.forEach(nd => lv(nd.id));
     const maxLevel = Math.max(1, ...nodes.map(nd => level[nd.id]));
-    const GX = 118, GY = 66, busX0 = 36, busStep = 16, left = busX0 + inputs.length * busStep + 10, top = 34;
-    const perLevel = {};
-    nodes.forEach(nd => { (perLevel[level[nd.id]] ||= []).push(nd); });
-    const rowsMax = Math.max(...Object.values(perLevel).map(a => a.length));
-    const width = left + maxLevel * GX + 70, height = top + rowsMax * GY + 20;
-    const s = svg('svg', {viewBox: `0 0 ${width} ${height}`, width: Math.min(width, opts.width || 620), role: 'img', 'aria-label': 'Schaltung', class: 'lpl'});
-    const pos = {};
-    for (const [l, list] of Object.entries(perLevel)) {
-        const span = rowsMax * GY;
-        list.forEach((nd, i) => {
-            const x = left + (Number(l) - 1) * GX + 16, y = top + (span / list.length) * (i + 0.5) - SYM.h / 2;
-            pos[nd.id] = drawGate(nd.type, x, y, nd.in.length, null);
-            s.append(pos[nd.id].g);
-        });
+    const GY = SYM.h + 20, LANE = 11, busX0 = 30, busStep = 16, top = 34;
+    const left = busX0 + inputs.length * busStep + 8;
+    const lanesIn = {};
+    nodes.forEach(nd => nd.in.forEach(src => { if (src in byId) lanesIn[nd.id] = (lanesIn[nd.id] || 0) + 1; }));
+    const lanesPerLevel = {};
+    nodes.forEach(nd => { lanesPerLevel[level[nd.id]] = (lanesPerLevel[level[nd.id]] || 0) + (lanesIn[nd.id] || 0); });
+    const colX = {};
+    let x = left;
+    const chanStart = {};
+    for (let l = 1; l <= maxLevel; l++) {
+        chanStart[l] = x;
+        x += 22 + (lanesPerLevel[l] || 0) * LANE;
+        colX[l] = x;
+        x += SYM.w;
     }
-    inputs.forEach((v, i) => {
-        const x = busX0 + i * busStep;
-        s.append(svg('line', {class: 'lpl-wire', x1: x, y1: top - 14, x2: x, y2: height - 12}), svg('text', {class: 'lpl-label', x: x, y: 14, 'text-anchor': 'middle'}, v));
+    const width = x + 70, height = top + nodes.length * GY + 6;
+    const s = svg('svg', {viewBox: `0 0 ${width} ${height}`, width: Math.min(width, opts.width || 620), role: 'img', 'aria-label': 'Schaltung', class: 'lpl'});
+    const wires = svg('g'), pos = {};
+    nodes.forEach((nd, i) => {
+        pos[nd.id] = drawGate(nd.type, colX[level[nd.id]], top + i * GY, nd.in.length, null);
+        s.append(pos[nd.id].g);
     });
+    // Leitungen als Segmente mit Netz-Kennung sammeln; Verbindungen und Beschriftungen getrennt
+    const segs = [], marks = [];
+    const seg = (net, x1, y1, x2, y2) => segs.push({net, x1, y1, x2, y2});
+    inputs.forEach((v, i) => {
+        const bx = busX0 + i * busStep;
+        seg('in:' + v, bx, top - 14, bx, height - 4);
+        marks.push(svg('text', {class: 'lpl-label', x: bx, y: 14, 'text-anchor': 'middle'}, v));
+    });
+    const nextLane = {};
     nodes.forEach(nd => nd.in.forEach((src, k) => {
         const target = pos[nd.id].ins[k];
         if (src in byId) {
-            const from = pos[src].out, midX = target.x - 12 - (k * 5);
-            s.append(svg('polyline', {class: 'lpl-wire', points: `${from.x},${from.y} ${midX},${from.y} ${midX},${target.y} ${target.x},${target.y}`}));
+            const l = level[nd.id], n = nextLane[l] = (nextLane[l] || 0) + 1;
+            const lx = chanStart[l] + 6 + (n - 1) * LANE, from = pos[src].out;
+            seg(src, from.x, from.y, lx, from.y);
+            seg(src, lx, from.y, lx, target.y);
+            seg(src, lx, target.y, target.x, target.y);
         } else if (inputs.includes(src)) {
-            const x = busX0 + inputs.indexOf(src) * busStep;
-            s.append(svg('polyline', {class: 'lpl-wire', points: `${x},${target.y} ${target.x},${target.y}`}), svg('circle', {class: 'lpl-dot', cx: x, cy: target.y, r: 3.5}));
+            const bx = busX0 + inputs.indexOf(src) * busStep;
+            seg('in:' + src, bx, target.y, target.x, target.y);
+            marks.push(svg('circle', {class: 'lpl-dot', cx: bx, cy: target.y, r: 3.5}));
         } else {
-            s.append(svg('text', {class: 'lpl-label', x: target.x - 14, y: target.y + 4, 'text-anchor': 'end'}, src));
+            marks.push(svg('text', {class: 'lpl-label', x: target.x - 6, y: target.y + 4, 'text-anchor': 'end'}, src));
         }
     }));
     const out = pos[net.out];
-    if (out) s.append(svg('line', {class: 'lpl-wire', x1: out.out.x, y1: out.out.y, x2: out.out.x + 22, y2: out.out.y}), svg('text', {class: 'lpl-label', x: out.out.x + 28, y: out.out.y + 5}, opts.outLabel || 'Y'));
+    if (out) {
+        seg(net.out, out.out.x, out.out.y, out.out.x + 22, out.out.y);
+        marks.push(svg('text', {class: 'lpl-label', x: out.out.x + 28, y: out.out.y + 5}, opts.outLabel || 'Y'));
+    }
+    // Sprungbögen: waagrechte Leitungen springen über senkrechte Leitungen anderer Netze (Kreuzung ohne Verbindung)
+    const R = 5, verticals = segs.filter(g => g.x1 === g.x2);
+    for (const g of segs) {
+        const attrs = {class: 'lpl-wire', 'stroke-linecap': 'square'};
+        if (g.y1 !== g.y2) { wires.append(svg('line', Object.assign({x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2}, attrs))); continue; }
+        const dir = Math.sign(g.x2 - g.x1), lo = Math.min(g.x1, g.x2), hi = Math.max(g.x1, g.x2);
+        const hops = verticals.filter(v => v.net !== g.net && v.x1 > lo + R + 1 && v.x1 < hi - R - 1 && g.y1 > Math.min(v.y1, v.y2) && g.y1 < Math.max(v.y1, v.y2))
+            .map(v => v.x1).sort((a, b) => dir * (a - b)).filter((x, i, a) => i === 0 || Math.abs(x - a[i - 1]) > 2 * R + 2);
+        let d = `M${g.x1},${g.y1}`;
+        for (const x of hops) d += ` L${x - dir * R},${g.y1} A${R},${R} 0 0 ${dir > 0 ? 1 : 0} ${x + dir * R},${g.y1}`;
+        wires.append(svg('path', Object.assign({d: d + ` L${g.x2},${g.y2}`}, attrs)));
+    }
+    wires.append(...marks);
+    s.prepend(wires);
     w.append(s);
     return {svg: s};
 }
-
 // ------------------------------------------------------------------------------------------------
 // Multiplexer / Demultiplexer
 // ------------------------------------------------------------------------------------------------

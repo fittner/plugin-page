@@ -1,8 +1,11 @@
 FROM python:3.14.8-slim-trixie
+ARG PLUGIN_BUILD_HASH=unknown
 LABEL maintainer="LeTTo Plugin Page"
 LABEL description="PagePlugin - frei gestaltbare interaktive Lernseiten fuer LeTTo"
+LABEL org.opencontainers.image.revision="${PLUGIN_BUILD_HASH}"
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV PLUGIN_BUILD_HASH=${PLUGIN_BUILD_HASH} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SERVICEPATH=/pluginpage \
     RESOURCE_DIR=/app/resources \

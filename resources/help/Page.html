@@ -78,6 +78,7 @@ Mit <code>varDefaults</code> laufen die Seiten auch ohne LeTTo-Datensatz (Vorsch
 Wie viele Varianten ergibt ein Beispiel? Zahlen-Beispiele je nach Datensatzbereich Hunderte bis Tausende, die Logik-Beispiele mit <code>seed</code> Tausende (z. B. Zuordnung: über 200 000 Kombinationen).</p>
 <p><b>Logik-Bausteine</b> (Bibliothek „Logik-Bausteine“ im Reiter Seite): <code>LpLogic.gateSymbol('NAND')</code> (IEC-Symbole), <code>LpLogic.circuit(el, netlist)</code>, <code>LpLogic.truthTable(el,{inputs,columns})</code> (auch zum Ausfüllen), <code>LpLogic.kmap(el,{vars,mode:'fill'|'group'|'view'})</code>, <code>LpLogic.mux(...)</code>, <code>LpLogic.demux(...)</code>, <code>LpLogic.pretty(formel)</code>.
 Formel-Eingabe der Schüler: <code>·</code> oder <code>&amp;</code> (UND), <code>+</code> oder <code>|</code> (ODER), <code>^</code> oder <code>⊕</code> (XOR), <code>!</code>, <code>¬</code>, <code>~</code> oder <code>'</code> (NICHT), Wörter AND/OR/XOR/NAND/NOR/XNOR/NOT.</p>
+<p>KV-Diagramme beschriften die Achsen mit Variablen und Überstrich für NICHT. Die ersten Variablen stehen oben, die übrigen links; bei zwei Variablen je Achse lautet die Reihenfolge 11, 01, 00, 10. Die kleinen Feldnummern bleiben die Minterm-Indizes der Wahrheitstabelle.</p>
 
 <h3>Rückmeldung und Bewertung</h3>
 <ul>

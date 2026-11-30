@@ -22,12 +22,20 @@ Die Dev-Seiten gibt es nur mit `PLUGIN_DEV_UI=true` (Standard in `run_dev.bat`, 
 
 ## Installation in LeTTo
 
-1. Image bauen: `docker build -t letto-plugin-page .` (oder auf Docker Hub veröffentlichen und `PLUGIN_IMAGE` setzen).
-2. `yml/docker-service-pluginpage.yml` nach `/opt/letto/docker/compose/letto/` kopieren, `proxy/pluginpage.conf` nach
-   `/opt/letto/docker/proxy/`, Proxy neu laden, Container starten (`docker compose -f … up -d`).
-3. Das Plugin registriert sich beim Start am Setup-Service (Typ **`Page`**). In LeTTo das Plugin per PIG-Tag in eine Frage
-   einbauen und über den Konfigurationsdialog gestalten.
-4. Volume `/data` (Schlüssel `secret.key` für die Prüf-Tickets) beibehalten. Bei mehreren Instanzen `PLUGIN_SECRET` setzen.
+Wie bei `plugin-python`: Image bauen, auf Docker Hub veröffentlichen, auf dem LeTTo-Server per Compose starten.
+
+1. **Bauen/Veröffentlichen** (auf dem Entwicklungsrechner, Docker muss laufen):
+   `set PLUGIN_IMAGE=fittner/letto-plugin-page` und `build.bat` (Linux: `PLUGIN_IMAGE=… bash build.sh`).
+   Mit `--no-push` nur lokal bauen. Git-Tags auf `HEAD` werden zusätzlich als Image-Tags hochgeladen (dann muss alles committet sein).
+   Vor dem Hochladen einmal `docker login`.
+2. **Lokal als Container testen:** `.env.docker-local.example` nach `.env.docker-local` kopieren, `build.bat --no-push`, `start_development.bat`
+   (Dev-Vorschau unter <http://localhost:8210/pluginpage/dev/config>, keine LeTTo-Registrierung).
+3. **Auf dem LeTTo-Server:** Projektordner (oder nur `yml/`, `proxy/`, `install.sh`) kopieren und
+   `sudo PLUGIN_IMAGE=fittner/letto-plugin-page bash install.sh` (`--dry-run` zeigt vorher nur die Schritte).
+   Das Skript legt die Ordner an, kopiert `docker-service-pluginpage.yml` und `pluginpage.conf`, zieht das Image, startet den Container
+   und lädt nginx neu. `SERVICE_USER_PASSWORD` und `SERVER_NAME` kommen aus der bestehenden LeTTo-`.env`.
+4. Das Plugin registriert sich beim Start selbst am Setup-Service (Typ **`Page`**). Danach in LeTTo die Seite neu laden und das Plugin per PIG-Tag einbauen.
+5. Volume `/data` (Schlüssel `secret.key` für die Prüf-Tickets) beibehalten. Bei mehreren Instanzen `PLUGIN_SECRET` setzen.
 
 Umgebungsvariablen: siehe `yml/docker-service-pluginpage.yml` und `app/settings.py`
 (`SERVICEPATH`, `PLUGIN_SECRET`, `PLUGIN_DATA_DIR`, `PLUGIN_DEV_UI`, `PLUGIN_CHECK_RATE_PER_MINUTE`, `PLUGIN_TICKET_TTL`, …).

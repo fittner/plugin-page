@@ -7,7 +7,7 @@ name: page-plugin
 
 services:
   pageplugin:
-    image: "${PLUGIN_IMAGE:-letto-plugin-page}:${PLUGIN_IMAGE_TAG:-latest}"
+    image: "${PLUGIN_IMAGE:-fittner/letto-plugin-page}:${PLUGIN_IMAGE_TAG:-latest}"
     restart: always
     networks:
       - nw-letto

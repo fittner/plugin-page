@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>KV-Diagramm Tests</title>
+<script id="lp-boot" type="application/json">{"config":{"page":{"html":"test"}}}</script>
+<script src="../resources/plugins/Page/runtime.js"></script>
+<script src="../resources/vendor/libs/lp-logic.js"></script>
+<body>
+<pre id="result">Tests laufen …</pre>
+<div id="maps"></div>
+<script>
+try {
+    const equal = (actual, expected, message) => {
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+            throw new Error(`${message}: ${JSON.stringify(actual)} !== ${JSON.stringify(expected)}`);
+        }
+    };
+    const labels = headers => Array.from(headers, h =>
+        Array.from(h.querySelectorAll('span'), s => (s.classList.contains('neg') ? '!' : '') + s.textContent).join('&'));
+    const maps = document.querySelector('#maps');
+    function render(vars, expectedColumns, expectedRows, expectedIndices) {
+        const host = document.createElement('div');
+        maps.append(host);
+        const values = Array.from({length: 2 ** vars.length}, (_, i) => i);
+        const controller = LpLogic.kmap(host, {vars, values});
+        const table = host.querySelector('table');
+        equal(labels(table.querySelectorAll('thead th:not(.corner)')), expectedColumns, 'Spalten');
+        equal(labels(table.querySelectorAll('tbody th')), expectedRows, 'Zeilen');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        equal(rows.map(row => Array.from(row.querySelectorAll('.idx'), e => Number(e.textContent))), expectedIndices, 'Feldnummern');
+        equal(rows.map(row => Array.from(row.querySelectorAll('td .cell'), e => Number(e.textContent))), expectedIndices, 'Werte');
+        return {host, controller};
+    }
+    render(['A', 'B'], ['A', '!A'], ['B', '!B'], [[3, 1], [2, 0]]);
+    render(['A', 'B', 'C'], ['A&B', '!A&B', '!A&!B', 'A&!B'], ['C', '!C'],
+        [[7, 3, 1, 5], [6, 2, 0, 4]]);
+    render(['A', 'B', 'C', 'D'], ['A&B', '!A&B', '!A&!B', 'A&!B'],
+        ['C&D', '!C&D', '!C&!D', 'C&!D'], [[15, 7, 3, 11], [13, 5, 1, 9], [12, 4, 0, 8], [14, 6, 2, 10]]);
+    render(['X', 'Y'], ['X', '!X'], ['Y', '!Y'], [[3, 1], [2, 0]]);
+
+    const fillHost = document.createElement('div');
+    maps.append(fillHost);
+    let changed;
+    const fill = LpLogic.kmap(fillHost, {vars: ['A', 'B', 'C'], mode: 'fill', onChange: v => { changed = v; }});
+    fillHost.querySelector('tbody tr:first-child td:first-of-type button').click();
+    equal(changed[7], 0, 'Eingabe bleibt dem Minterm zugeordnet');
+    fill.mark(Array.from({length: 8}, (_, i) => i === 7));
+    equal(fillHost.querySelector('tbody tr:first-child td:first-of-type').classList.contains('lpl-ok'), true, 'Markierung');
+    equal(fill.getValues()[7], 0, 'Gespeicherte Eingabe');
+
+    const groupHost = document.createElement('div');
+    maps.append(groupHost);
+    let groups;
+    const group = LpLogic.kmap(groupHost, {vars: ['A', 'B', 'C'], mode: 'group', onGroups: g => { groups = g; }});
+    groupHost.querySelector('tbody tr:first-child td:first-of-type button').click();
+    groupHost.querySelector('.lpl-tools button').click();
+    equal(groups, [[7]], 'Blockzuordnung');
+    group.setGroups([[1, 3]]);
+    equal(group.getGroups(), [[1, 3]], 'Gespeicherte Blöcke');
+    document.querySelector('#result').textContent = 'Alle KV-Tests bestanden.';
+} catch (error) {
+    document.querySelector('#result').textContent = 'FEHLER: ' + error.stack;
+    throw error;
+}
+</script>
+</body>
+</html>
