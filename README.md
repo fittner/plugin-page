@@ -11,11 +11,11 @@ in LeTTo geladen), aber ohne Jobe/Code-Ausführung – der Container ist klein (
 ## Schnellstart (ohne Docker, ohne LeTTo)
 
 ```powershell
-.\run_dev.bat          # legt .venv an, installiert Pakete, startet http://localhost:8210
+.\run_dev.bat          # legt .venv an, installiert Pakete, startet http://localhost:9210
 ```
 
-* Konfigurationsdialog: <http://localhost:8210/pluginpage/dev/config>
-* Schüleransicht der Beispiele: <http://localhost:8210/pluginpage/dev/student> (`?example=03_ohmsches_gesetz&theme=dark&modus=test&pruefen=0`)
+* [Konfigurationsdialog](http://localhost:9210/pluginpage/dev/config)
+* [Schüleransicht der Beispiele](http://localhost:9210/pluginpage/dev/student) und [KV-Diagramm](http://localhost:9210/pluginpage/dev/student?example=22_kv_diagramm)
 * Tests: `.venv\Scripts\python.exe -m pytest tests -q`
 
 Die Dev-Seiten gibt es nur mit `PLUGIN_DEV_UI=true` (Standard in `run_dev.bat`, in Produktion aus).

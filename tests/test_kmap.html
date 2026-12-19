@@ -16,7 +16,7 @@ try {
         }
     };
     const labels = headers => Array.from(headers, h =>
-        Array.from(h.childNodes, s => s.nodeType === 1 && getComputedStyle(s).textDecorationLine === 'overline'
+        Array.from(h.childNodes, s => s.nodeType === 1 && getComputedStyle(s).borderTopStyle === 'solid'
             ? s.textContent.replace(/./g, '$&\u0305') : s.textContent).join(''));
     const maps = document.querySelector('#maps');
     function render(vars, expectedColumns, expectedRows, expectedIndices) {
@@ -56,6 +56,9 @@ try {
     groupHost.querySelector('tbody tr:first-child td:first-of-type button').click();
     groupHost.querySelector('.lpl-tools button').click();
     equal(groups, [[7]], 'Blockzuordnung');
+    const chip = groupHost.querySelector('.lpl-chip');
+    equal(getComputedStyle(chip).borderTopStyle, 'solid', 'Sichtbare Blockfarbe');
+    equal(getComputedStyle(groupHost.querySelector('tbody td')).boxShadow.includes(getComputedStyle(chip).borderColor), true, 'Block und Markierung haben dieselbe Farbe');
     group.setGroups([[1, 3]]);
     equal(group.getGroups(), [[1, 3]], 'Gespeicherte Blöcke');
     document.querySelector('#result').textContent = 'Alle KV-Tests bestanden.';

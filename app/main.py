@@ -54,9 +54,10 @@ def read_resource_text(rel_path: str) -> str:
 
 
 def runtime_bundle_js() -> str:
-    """Stellt Runtime und CSS der Seite als JS-Variable bereit, damit LeTTo sie mit dem Plugin lädt."""
+    """Liefert Runtime, CSS und die dazu passenden Logik-Bausteine in einem Abruf."""
     payload = {"js": read_resource_text("plugins/Page/runtime.js"),
                "css": read_resource_text("plugins/Page/runtime.css"),
+               "logic": read_resource_text("vendor/libs/lp-logic.js"),
                "version": S.CONF_VERSION}
     text = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     return f"window.LettoPageRuntime = {text};\n"
@@ -239,13 +240,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="PagePlugin", version=S.CONF_VERSION, lifespan=lifespan)
 
 
+@app.get(f"{SP}/static/PageRuntimeBundle.js", include_in_schema=False)
+def runtime_bundle():
+    return PlainTextResponse(runtime_bundle_js(), media_type="application/javascript",
+                             headers={"Cache-Control": "no-cache"})
+
+
 @app.middleware("http")
 async def cors_for_libs(request: Request, call_next):
     """Bibliotheken werden aus der Sandbox der Seite (Origin 'null') geladen und brauchen CORS."""
     response = await call_next(request)
     if "/static/libs/" in request.url.path:
         response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Cache-Control"] = "public, max-age=86400"
+        response.headers["Cache-Control"] = "no-cache" if request.url.path.endswith("/lp-logic.js") else "public, max-age=86400"
     return response
 
 

@@ -65,13 +65,16 @@ function shuffled(arr, key) {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
 }
+// Kombinierende Zeichen bleiben im gespeicherten Text. Im DOM bestimmt der Operand die Strichbreite.
+const displayText = text => window.LpLogic?.overlinedText && text.includes('\u0305')
+    ? LpLogic.overlinedText(text) : document.createTextNode(text);
 /** Text mit **fett** und `code`; bei antiScrape als CSS-Inhalt (nicht im DOM-Text, nicht markierbar). */
 function setText(node, text) {
     text = t(text);
     if (protect.antiScrape) { node.classList.add('lp-ghost'); node.dataset.t = text; return node; }
     const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/);
     node.replaceChildren(...parts.filter(p => p !== '').map(p =>
-        p.startsWith('**') ? el('strong', {text: p.slice(2, -2)}) : p.startsWith('`') ? el('code', {text: p.slice(1, -1)}) : document.createTextNode(p)));
+        p.startsWith('**') ? el('strong', {}, displayText(p.slice(2, -2))) : p.startsWith('`') ? el('code', {}, displayText(p.slice(1, -1))) : displayText(p)));
     return node;
 }
 function toast(message) {
@@ -262,7 +265,7 @@ function paint(fr, res) {
     host.dataset.state = res.state;
     fb.replaceChildren(el('span', {class: 'lp-badge', 'data-state': res.state, text: STATE_LABEL[res.state] || res.state}));
     const d = res.detail || {};
-    const note = text => fb.append(el('div', {class: 'lp-explain', text}));
+    const note = text => fb.append(el('div', {class: 'lp-explain'}, displayText(text)));
     if (d.hint) note(d.hint === 'high' ? 'Dein Wert ist zu groß.' : 'Dein Wert ist zu klein.');
     if (d.invalid) {
         if (typeof d.invalid === 'string') note(d.invalid);
@@ -276,14 +279,14 @@ function paint(fr, res) {
     }
     if (res.explain) {
         const equation = res.explain.match(/^([\w]+\s*=\s*)(.+)$/);
-        if (equation && window.LpLogic && (q.type === 'formula' || /[∧∨\u0305]/.test(equation[2]))) {
+        if (equation && window.LpLogic?.formula && (q.type === 'formula' || /[∧∨\u0305]/.test(equation[2]))) {
             fb.append(el('div', {class: 'lp-explain'}, equation[1], LpLogic.formula(equation[2])));
         } else note(res.explain);
     }
     if (res.reveal != null && res.reveal !== '') {
         const solution = formatReveal(q, res.reveal);
         fb.append(el('div', {class: 'lp-reveal'}, el('b', {text: 'Lösung: '}),
-            q.type === 'formula' && window.LpLogic ? LpLogic.formula(solution) : solution));
+            q.type === 'formula' && window.LpLogic?.formula ? LpLogic.formula(solution) : displayText(solution)));
     }
 }
 function unpaint(fr) { delete fr.host.dataset.state; fr.fb.replaceChildren(); }
@@ -545,12 +548,26 @@ COMPONENTS.kmapcover = COMPONENTS.value;
 // Typ 'formula': Eingabe einer logischen Formel; der Server vergleicht die Wahrheitstabellen
 COMPONENTS.formula = (host, q, ctx) => {
     const fr = frame(host, q);
-    const input = inputOf(Object.assign({}, q, {multiline: false, mono: false, placeholder: q.placeholder || 'z. B. (A ∧ B) ∨ C̅'}), ctx);
+    const input = inputOf(Object.assign({}, q, {multiline: false, mono: false, placeholder: q.placeholder || 'Formel eingeben …'}), ctx);
+    const ink = el('div', {class: 'lp-formula-ink', 'aria-hidden': 'true'});
+    const field = el('div', {class: 'lp-formula-field'}, input, ink);
+    input.addEventListener('scroll', () => { ink.scrollLeft = input.scrollLeft; });
     const preview = el('div', {class: 'lp-formula-preview', 'aria-label': 'Formelvorschau'});
-    const formatted = value => window.LpLogic ? LpLogic.pretty(value) : value;
+    const formatted = value => window.LpLogic?.formula ? LpLogic.pretty(value) : value;
     function update() {
+        // Die Eingabe behält Cursor und Auswahl, die Deckschicht folgt dem horizontalen Scrollen.
+        ink.replaceChildren();
+        field.style.removeProperty('--lp-bar-space');
+        if (window.LpLogic?.overlinedText && input.value.includes('\u0305')) {
+            const text = LpLogic.overlinedText(input.value);
+            const levels = Number(text.dataset.levels);
+            if (levels > 1) field.style.setProperty('--lp-bar-space', (levels - 1) * .2 + 'em');
+            ink.append(text);
+            ink.scrollLeft = input.scrollLeft;
+        }
+        input.classList.toggle('lp-drawn', ink.hasChildNodes());
         preview.replaceChildren();
-        if (input.value.trim() && window.LpLogic) preview.append(LpLogic.formula(input.value));
+        if (input.value.trim() && window.LpLogic?.formula) preview.append(LpLogic.formula(input.value));
     }
     input.addEventListener('input', () => { update(); ctx.set(input.value); });
     input.addEventListener('change', () => {
@@ -561,7 +578,7 @@ COMPONENTS.formula = (host, q, ctx) => {
             ctx.set(text);
         }
     });
-    fr.body.append(input);
+    fr.body.append(field);
     if (ctx.active) {
         const tools = el('div', {class: 'lp-row lp-formula-tools', role: 'group', 'aria-label': 'Formelzeichen'});
         function insert(symbol) {
@@ -590,9 +607,9 @@ COMPONENTS.formula = (host, q, ctx) => {
         }
         for (const [symbol, label] of [[' ∧ ', 'UND'], [' ∨ ', 'ODER'], ['A̅', 'Überstrich'], ['(', 'Klammer auf'], [')', 'Klammer zu']]) {
             tools.append(el('button', {type: 'button', class: 'lp-btn secondary', 'aria-label': label, title: label,
-                text: symbol.trim(), onmousedown: e => e.preventDefault(), onclick: () => insert(symbol)}));
+                onmousedown: e => e.preventDefault(), onclick: () => insert(symbol)}, displayText(symbol.trim())));
         }
-        fr.body.append(tools, el('small', {class: 'lp-unit', text: '∧ für UND, ∨ für ODER. Mit A̅ setzt oder entfernst du den Überstrich über der letzten Variablen oder der Auswahl.'}));
+        fr.body.append(tools, el('small', {class: 'lp-unit'}, displayText('∧ für UND, ∨ für ODER. Mit A̅ setzt oder entfernst du den Überstrich über der letzten Variablen oder der Auswahl.')));
     }
     fr.body.append(preview);
     return Object.assign({setValue(v) {
@@ -737,8 +754,12 @@ function substituteDom() {
         acceptNode: n => n.nodeType === 1 ? (/^(SCRIPT|STYLE|TEXTAREA|LP-QUESTION)$/.test(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT,
     });
     const texts = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue.includes('{{')) texts.push(n);
-    texts.forEach(n => { n.nodeValue = t(n.nodeValue); });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/\{\{|\u0305/.test(n.nodeValue)) texts.push(n);
+    texts.forEach(n => {
+        const text = t(n.nodeValue);
+        if (text.includes('\u0305') && n.parentElement instanceof HTMLElement && !n.parentElement.closest('select')) n.replaceWith(displayText(text));
+        else n.nodeValue = text;
+    });
     document.querySelectorAll('[title],[alt],[placeholder],[aria-label]').forEach(n => ['title', 'alt', 'placeholder', 'aria-label'].forEach(a => { if (n.hasAttribute(a)) n.setAttribute(a, t(n.getAttribute(a))); }));
 }
 function start() {

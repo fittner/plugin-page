@@ -25,6 +25,7 @@ const CSS = `
 .lpl-wrap{display:grid;gap:10px;justify-items:start;max-width:100%;overflow-x:auto}
 .lpl-formula{overflow-wrap:anywhere;font:400 1.15em/1.65 "Times New Roman",serif}
 .lpl-neg{border-top:.07em solid currentColor;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lpl-atom{display:inline-block;vertical-align:baseline;line-height:1;white-space:nowrap}
 .lpl svg{max-width:100%;height:auto}
 .lpl-sym .box{fill:var(--lp-card2);stroke:var(--lp-fg);stroke-width:2}
 .lpl-sym line,.lpl-sym path,.lpl-sym circle.bub{stroke:var(--lp-fg);stroke-width:2;fill:var(--lp-bg)}
@@ -43,9 +44,8 @@ table.lpl-tt{border-collapse:collapse;font-variant-numeric:tabular-nums}
 .lpl-cell[data-v="?"]{color:var(--lp-muted)}
 .lpl-ok{background:var(--lp-ok-bg)!important}.lpl-bad{background:var(--lp-bad-bg)!important}
 table.lpl-kv{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-.lpl-kv th{font:700 .85rem var(--lp-mono);color:var(--lp-muted);padding:4px 8px;text-align:center;white-space:nowrap;background:var(--lp-card2);border:1px solid var(--lp-border)}
-.lpl-kv th.corner{min-width:64px}
-.lpl-kv th .neg{text-decoration:overline}
+.lpl-kv th{font:400 clamp(1rem,5vw,1.15rem)/1.5 "Times New Roman",serif;color:var(--lp-fg);padding:5px clamp(2px,calc(5vw - 13px),6px);text-align:center;white-space:nowrap;background:var(--lp-card2);border:1px solid var(--lp-border)}
+.lpl-kv th.corner{min-width:clamp(46px,16vw,64px)}
 .lpl-kv td{border:1px solid var(--lp-border);width:clamp(46px,11vw,70px);height:clamp(46px,11vw,70px);padding:0;position:relative;background:var(--lp-card2);text-align:center}
 .lpl-kv td .idx{position:absolute;right:3px;bottom:1px;font:600 10px var(--lp-mono);color:var(--lp-muted);pointer-events:none}
 .lpl-kv td .cell{appearance:none;border:0;background:transparent;width:100%;height:100%;font:800 1.3rem var(--lp-mono);color:inherit;cursor:pointer;touch-action:manipulation}
@@ -53,7 +53,7 @@ table.lpl-kv{border-collapse:separate;border-spacing:0;font-variant-numeric:tabu
 .lpl-kv td.one .cell{color:var(--lp-primary)}
 .lpl-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lpl-chips{display:flex;gap:6px;flex-wrap:wrap}
-.lpl-chip{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:2px 6px 2px 12px;font:700 .85rem var(--lp-mono);border:2px solid var(--c);color:var(--lp-fg)}
+.lpl-chip{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:2px 6px 2px 12px;font:700 .85rem var(--lp-mono);border:2px solid;color:var(--lp-fg)}
 .lpl-chip button{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;font-size:1rem}
 .lpl-mux{display:grid;grid-template-columns:auto 1fr auto;gap:0;align-items:stretch;min-width:min(100%,360px)}
 .lpl-mux .ins{display:grid;gap:6px;padding:8px 0}
@@ -169,11 +169,9 @@ function pretty(value) {
 }
 
 // Pro Ebene genau eine durchgehende Linie, auch über B2 und verschachtelten Klammern.
-function formula(value) {
+function overlinedText(text) {
     ensureStyle();
-    const text = pretty(value);
     const root = document.createElement('span');
-    root.className = 'lpl-formula';
     const spoken = [];
     function write(parent, part, depth) {
         let start = 0, levels = 0;
@@ -182,7 +180,9 @@ function formula(value) {
             neg.className = 'lpl-neg';
             const preceding = part.slice(start, match.index);
             spoken.push(preceding, 'nicht ');
-            const inner = write(neg, unbar(match[0]), depth + 1);
+            const term = unbar(match[0]);
+            if (/^\w+$/.test(term)) neg.classList.add('lpl-atom');
+            const inner = write(neg, term, depth + 1);
             neg.style.paddingTop = (inner * .18) + 'em';
             levels = Math.max(levels, inner + 1);
             parent.append(preceding, neg);
@@ -193,9 +193,16 @@ function formula(value) {
         return levels;
     }
     const levels = write(root, text, 0);
+    root.dataset.levels = levels;
     if (levels > 1) root.style.lineHeight = String(1.65 + .35 * (levels - 1));
-    root.setAttribute('role', 'math');
     root.setAttribute('aria-label', spoken.join('').replace(/∧/g, 'und').replace(/∨/g, 'oder'));
+    return root;
+}
+
+function formula(value) {
+    const root = overlinedText(pretty(value));
+    root.className = 'lpl-formula';
+    root.setAttribute('role', 'math');
     return root;
 }
 
@@ -268,7 +275,7 @@ function kmap(parent, cfg) {
         const bits = bitsOf(code, names.length);
         const terms = names.flatMap((name, i) => [
             ...(i ? [' ∧ '] : []),
-            el('span', {class: bits[i] ? '' : 'neg', text: name}),
+            el('span', {class: bits[i] ? '' : 'lpl-neg lpl-atom', text: name}),
         ]);
         return el('th', {scope, 'aria-label': names.map((name, i) => (bits[i] ? '' : 'nicht ') + name).join(' und ')}, terms);
     }
@@ -305,7 +312,7 @@ function kmap(parent, cfg) {
             groups.forEach((g, i) => { if (g.includes(m)) shadows.push(`inset 0 0 0 ${3 + shadows.length * 4}px ${COLORS[i % COLORS.length]}`); });
             td.style.boxShadow = shadows.join(',');
         });
-        chips.replaceChildren(...groups.map((g, i) => el('span', {class: 'lpl-chip', style: {'--c': COLORS[i % COLORS.length]}}, `{${g.join(',')}}`,
+        chips.replaceChildren(...groups.map((g, i) => el('span', {class: 'lpl-chip', style: {borderColor: COLORS[i % COLORS.length]}}, `{${g.join(',')}}`,
             editable && el('button', {type: 'button', 'aria-label': 'Block entfernen', text: '✕', onclick() { groups.splice(i, 1); paintGroups(); emit(); }}))));
     }
     function paintSel() { tdEl.forEach((td, m) => td.classList.toggle('sel', selection.has(m))); addBtn && (addBtn.disabled = !selection.size); }
@@ -473,5 +480,5 @@ function demux(parent, cfg) {
     };
 }
 
-window.LpLogic = {gateSymbol, pretty, formula, truthTable, kmap, circuit, mux, demux, select, bitsOf, GATES: Object.keys(GATE)};
+window.LpLogic = {gateSymbol, pretty, formula, overlinedText, truthTable, kmap, circuit, mux, demux, select, bitsOf, GATES: Object.keys(GATE)};
 })();

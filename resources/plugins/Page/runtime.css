@@ -65,7 +65,14 @@ lp-progress > i { display: block; height: 100%; width: 0; background: linear-gra
 .lp-input:focus { border-color: var(--lp-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lp-primary) 22%, transparent); }
 textarea.lp-input { min-height: 7em; resize: vertical; }
 .lp-input.mono { font-family: var(--lp-mono); }
-.lp-type-formula .lp-input { font: 1.15rem/1.4 "Segoe UI Symbol", Arial, sans-serif; }
+.lp-formula-field { position: relative; }
+.lp-formula-field .lp-input, .lp-formula-ink { font: 1.25rem/1.5 "Segoe UI Symbol", Arial, sans-serif; font-kerning: none; }
+.lp-formula-field .lp-input { display: block; padding-top: calc(8px + var(--lp-bar-space, 0px)); }
+.lp-formula-field .lp-drawn { color: transparent; caret-color: var(--lp-fg); }
+.lp-formula-field .lp-drawn::selection { color: transparent; background: color-mix(in srgb,var(--lp-primary) 30%,transparent); }
+.lp-formula-ink { position: absolute; inset: 2px 16px; display: flex; align-items: center; padding-top: var(--lp-bar-space, 0px);
+  overflow: hidden; white-space: pre; pointer-events: none; user-select: none; }
+.lp-formula-ink > span { flex: none; }
 .lp-formula-tools { margin: 8px 0 4px; }
 .lp-formula-tools .lp-btn { min-width: 44px; padding: 0 10px; font-size: 1.15rem; }
 .lp-formula-preview:not(:empty) { margin-top: 8px; font-size: 1.25rem; }
@@ -73,6 +80,7 @@ textarea.lp-input { min-height: 7em; resize: vertical; }
 .lp-input[data-state="wrong"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }
 .lp-input[data-state="partial"] { border-color: var(--lp-warn); }
 .lp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lp-row.lp-formula-tools { gap: clamp(4px, calc(10vw - 27px), 10px); }
 .lp-row .lp-input { flex: 1 1 8em; width: auto; }
 .lp-unit { color: var(--lp-muted); font-weight: 600; }
 .lp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 10px; }

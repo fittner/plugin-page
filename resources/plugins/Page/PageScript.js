@@ -79,12 +79,16 @@ function buildSrcdoc(inner, libBase) {
     const rt = window.LettoPageRuntime || {js: '', css: ''};
     const page = (inner.config || {}).page || {};
     const libs = (Array.isArray(page.libs) ? page.libs : []).filter(k => LIBS[k]);
-    if (!libs.includes('logic') && (inner.config?.questions || []).some(q => q.type === 'formula')) libs.push('logic');
+    const bootJson = JSON.stringify(inner).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    const wantsLogic = (inner.config?.questions || []).some(q => q.type === 'formula') || /\bLpLogic\b/.test(page.js) || bootJson.includes('\u0305');
+    if (!libs.includes('logic') && wantsLogic) libs.push('logic');
     const mods = libs.filter(k => LIBS[k].module);
     let head = '';
     if (mods.length) head += '<script type="importmap">' + JSON.stringify({imports: Object.fromEntries(mods.map(k => [k, libBase + LIBS[k].module]))}) + '<\/script>';
-    libs.filter(k => LIBS[k].file).forEach(k => { head += `<script src="${libBase + LIBS[k].file}"><\/script>`; });
-    const bootJson = JSON.stringify(inner).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    for (const k of libs) {
+        if (k === 'logic' && rt.logic) head += `<script>${safeScript(rt.logic)}<\/script>`;
+        else if (LIBS[k].file) head += `<script src="${libBase + LIBS[k].file}${k === 'logic' ? '?v=2' : ''}"><\/script>`;
+    }
     const userJs = String(page.js || '').trim() ? `<script${page.module ? ' type="module"' : ''}>\n${safeScript(page.js)}\n<\/script>` : '';
     return '<!doctype html><html lang="de"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1">' +

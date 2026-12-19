@@ -125,6 +125,18 @@ def test_general_info_embeds_scripts_and_runtime():
     assert all("@ERROR" not in lib["js_code"] for lib in info["javascriptLibrariesLocal"])
 
 
+def test_preview_and_letto_ship_the_matching_logic_script():
+    info = client.post("/open/generalinfo", json="Page").json()
+    bundle = client.get(f"{SP}/static/PageRuntimeBundle.js")
+    assert bundle.status_code == 200 and bundle.headers["cache-control"] == "no-cache"
+    assert bundle.text == info["javascriptLibrariesLocal"][0]["js_code"]
+    runtime = json.loads(bundle.text.removeprefix("window.LettoPageRuntime = ").removesuffix(";\n"))
+    logic = client.get(f"{SP}/static/libs/lp-logic.js")
+    assert logic.headers["cache-control"] == "no-cache"
+    assert runtime["logic"] == logic.text.replace("\r\n", "\n")
+    assert "function kmap(" in runtime["logic"] and "function formula(" in runtime["logic"]
+
+
 def test_configuration_flow():
     cid = "cfg-1"
     info = client.post("/open/configurationinfo", json={"typ": "Page", "name": "p", "config": "", "configurationID": cid}).json()

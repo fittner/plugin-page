@@ -33,6 +33,10 @@ try {
     click('Überstrich');
     equal(Page.getAnswer('f'), 'B̅2̅ ∧ B̅3̅');
     const preview = document.querySelector('.lp-formula-preview');
+    const ink = document.querySelector('.lp-formula-ink');
+    equal(Array.from(ink.querySelectorAll('.lpl-neg'), n => n.textContent).join(','), 'B2,B3');
+    equal(getComputedStyle(ink.querySelector('.lpl-neg')).display, 'inline-block');
+    equal(document.querySelector('button[aria-label="Überstrich"] .lpl-neg').textContent, 'A');
     equal(preview.querySelector('[role=math]').getAttribute('aria-label'), 'nicht B2 und nicht B3');
     equal(Array.from(preview.querySelectorAll('.lpl-neg'), n => n.textContent).join(','), 'B2,B3');
     equal(getComputedStyle(preview.querySelector('.lpl-neg')).borderTopStyle, 'solid');
@@ -43,6 +47,9 @@ try {
     input.select();
     click('Überstrich');
     equal(Page.getAnswer('f'), '(B̅2̅ ∧ B̅3̅)');
+    Page.setAnswer('f', 'A ∧ B');
+    equal(ink.childElementCount, 0);
+    equal(input.classList.contains('lp-drawn'), false);
 
     const mux = LpLogic.mux('#mux', {options: ['0','1','C','C̅'], values: ['!C','0','1','C']});
     equal(mux.get()[0], 'C̅');

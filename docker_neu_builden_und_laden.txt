@@ -1,0 +1,5 @@
+
+in VCCode: build.bat
+sudo docker pull fittner/letto-plugin-page:latest
+sudo docker compose -f /opt/letto/docker/compose/letto/docker-service-lettopluginpage.yml up -d --force-recreate
+ sudo docker restart letto-plugin letto-server-htlhl letto-server-l-fit

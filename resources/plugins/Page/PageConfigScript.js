@@ -34,10 +34,7 @@ const loadScript = src => new Promise((resolve, reject) => {
 // ------------------------------------------------------------------------------------------------
 try {
     if (!window.LettoPageHost) await loadScript(base + '/static/PageScript.js');
-    if (!window.LettoPageRuntime) {
-        const [js, css] = await Promise.all([fetch(base + '/static/runtime.js').then(r => r.text()), fetch(base + '/static/runtime.css').then(r => r.text())]);
-        window.LettoPageRuntime = {js, css};
-    }
+    if (!window.LettoPageRuntime?.logic) await loadScript(base + '/static/PageRuntimeBundle.js');
 } catch (error) { container.textContent = error.message; return; }
 if (container._pageConfigOwner !== owner) return;
 const Host = window.LettoPageHost;
@@ -404,7 +401,7 @@ function renderTasks() {
     });
     const vars = datasetVars.length ? el('div', {class: 'hint'}, 'Datensatz-Variablen (als {{name}} im Text, {{=ausdruck}} für Rechnungen): ',
         el('span', {class: 'chips'}, datasetVars.map(v => el('span', {class: 'chip', title: String(v.value) + ' ' + (v.unit || ''), text: '{{' + v.name + '}}'})))) : null;
-    panels.tasks.replaceChildren(titleFld, vars, ...cfg.questions.map((q, i) => questionCard(q, i)), el('div', {class: 'devbar'}, add,
+    panels.tasks.replaceChildren(titleFld, ...(vars ? [vars] : []), ...cfg.questions.map((q, i) => questionCard(q, i)), el('div', {class: 'devbar'}, add,
         el('span', {class: 'hint', text: 'Aufgaben werden mit <lp-question q="ID"> in die Seite eingebaut (oder automatisch im Standardlayout).'})));
 }
 function questionCard(q, index) {
@@ -451,7 +448,7 @@ function questionCard(q, index) {
 }
 function tester(q) {
     if (!['text', 'number', 'formula'].includes(q.type)) return null;
-    const input = el('input', {type: 'text', placeholder: q.type === 'formula' ? 'z. B. (A ∧ B) ∨ C̅' : 'Probe-Antwort eingeben …'});
+    const input = el('input', {type: 'text', placeholder: q.type === 'formula' ? 'z. B. (A ∧ B) ∨ C' : 'Probe-Antwort eingeben …'});
     const out = el('span');
     const run = async () => {
         try {

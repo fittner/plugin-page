@@ -4,9 +4,7 @@ import json
 from typing import Optional
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
-
-from app import settings as S
+from fastapi.responses import HTMLResponse
 
 
 def _json_for_script(data) -> str:
@@ -17,10 +15,8 @@ def install_dev_ui(app: FastAPI, service_path: str) -> None:
     prefix = f"{service_path}/dev"
     static = f"{service_path}/static"
 
-    @app.get(f"{prefix}/runtime.js", response_class=PlainTextResponse, include_in_schema=False)
-    def runtime_js():
-        from app.main import runtime_bundle_js
-        return PlainTextResponse(runtime_bundle_js(), media_type="application/javascript")
+    from app.main import runtime_bundle
+    app.add_api_route(f"{prefix}/runtime.js", runtime_bundle, include_in_schema=False)
 
     def head(title: str) -> str:
         return (f'<!doctype html><html lang="de"><head><meta charset="utf-8">'
@@ -29,7 +25,7 @@ def install_dev_ui(app: FastAPI, service_path: str) -> None:
                 f'body.dark{{background:#1b1d23;color:#eee}}pre{{white-space:pre-wrap;word-break:break-all;'
                 f'font-size:12px;max-height:12em;overflow:auto;background:#8881;padding:6px}}'
                 f'.dev-bar{{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px}}</style>'
-                f'<script src="{prefix}/runtime.js"></script></head>')
+                f'<script src="{static}/PageRuntimeBundle.js"></script></head>')
 
     mock_env = """
     const q = new URLSearchParams(location.search);
