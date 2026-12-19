@@ -25,7 +25,7 @@ Die Seite skaliert am PC und am Handy, die Antworten liegen im LeTTo-Antwortfeld
 <tr><td><code>numbers</code></td><td><code>{Schlüssel:Zahl}</code></td><td><code>{"values":{"x":3,"y":"{{=a*2}}"},"tol":0.1}</code></td></tr>
 <tr><td><code>gaps</code></td><td><code>{Lücke:Text}</code></td><td>je Lücke Text oder Text-Lösung wie bei <code>text</code>; im <code>text</code> der Frage als <code>[[g1]]</code></td></tr>
 <tr><td><code>value</code></td><td>beliebiges JSON (aus eigenem JavaScript)</td><td><code>{"equals":[0,1,0],"oneOf":[..],"tol":0}</code>; individuell mit <code>{"equalsVar":"tt"}</code>; <code>"fraction":true</code> = Teilpunkte nach Anteil richtiger Listen-/Objekt-Einträge (Antwort enthält dann <code>detail.flags</code> zum Markieren)</td></tr>
-<tr><td><code>formula</code></td><td>logische Formel als Text (<code>A·B + !C</code>)</td><td><code>{"equivalentTo":"tt","vars":["A","B","C"],"maxLiterals":"minlits"}</code> – jede <i>gleichwertige</i> Formel ist richtig (Wahrheitstabellen-Vergleich, <code>x</code> = egal); zu lange bekommt 50 %</td></tr>
+<tr><td><code>formula</code></td><td>Logische Formel, z. B. (A ∧ B) ∨ <span style="text-decoration:overline">C</span></td><td><code>{"equivalentTo":"tt","vars":["A","B","C"],"maxLiterals":"minlits"}</code> – die Bewertung vergleicht die Wahrheitstabellen. <code>x</code> steht für einen beliebigen Wert. Eine gleichwertige Formel mit zu vielen Literalen erhält 50 %.</td></tr>
 <tr><td><code>kmapcover</code></td><td>Liste von Blöcken, je Liste der Feldnummern (Minterme)</td><td><code>{"tt":"tt"}</code> – Blöcke müssen Rechtecke aus 2<sup>k</sup> Feldern ohne Nullen sein (auch über den Rand); alle Einsen abdecken; volle Punkte nur mit minimaler Anzahl größter Blöcke</td></tr>
 </table>
 <p><b>Reguläre Ausdrücke</b> haben Python-Syntax (Modul <code>regex</code>). Standard: der Ausdruck muss auf die <i>ganze</i> Antwort passen (<code>anchor:"full"</code>); führende/folgende Leerzeichen werden entfernt, Mehrfach-Leerzeichen zusammengefasst.
@@ -76,8 +76,18 @@ Mit <code>varDefaults</code> laufen die Seiten auch ohne LeTTo-Datensatz (Vorsch
 </table>
 <p>Fertige Beispiele (Konfigurationsdialog → „JSON &amp; Beispiele“): Binär-Schalter, Binär rechnen, Hexadezimal, Wahrheitstabelle ausfüllen, Formel/IEC-Symbol/Wahrheitstabelle zuordnen, KV-Diagramm (ausfüllen, Blöcke, Minimalform), Multiplexer/Demultiplexer, Gatterschaltung ↔ Formel. Sie sind vorlagenfähig: Aufgaben ändern, Seite anpassen, <code>derive</code> erweitern.
 Wie viele Varianten ergibt ein Beispiel? Zahlen-Beispiele je nach Datensatzbereich Hunderte bis Tausende, die Logik-Beispiele mit <code>seed</code> Tausende (z. B. Zuordnung: über 200 000 Kombinationen).</p>
-<p><b>Logik-Bausteine</b> (Bibliothek „Logik-Bausteine“ im Reiter Seite): <code>LpLogic.gateSymbol('NAND')</code> (IEC-Symbole), <code>LpLogic.circuit(el, netlist)</code>, <code>LpLogic.truthTable(el,{inputs,columns})</code> (auch zum Ausfüllen), <code>LpLogic.kmap(el,{vars,mode:'fill'|'group'|'view'})</code>, <code>LpLogic.mux(...)</code>, <code>LpLogic.demux(...)</code>, <code>LpLogic.pretty(formel)</code>.
-Formel-Eingabe der Schüler: <code>·</code> oder <code>&amp;</code> (UND), <code>+</code> oder <code>|</code> (ODER), <code>^</code> oder <code>⊕</code> (XOR), <code>!</code>, <code>¬</code>, <code>~</code> oder <code>'</code> (NICHT), Wörter AND/OR/XOR/NAND/NOR/XNOR/NOT.</p>
+<h3>Logische Formeln</h3>
+<p>Das Zeichen ∧ steht für UND, ∨ für ODER. Ein Überstrich negiert den gesamten Ausdruck darunter.
+Bei <span style="text-decoration:overline">B2</span> ∧ <span style="text-decoration:overline">B3</span> sind beide Eingänge einzeln negiert.
+Bei <span style="text-decoration:overline">(B2 ∧ B3)</span> wird das Ergebnis negiert.</p>
+<p>Für XOR gilt (A ∧ <span style="text-decoration:overline">B</span>) ∨ (<span style="text-decoration:overline">A</span> ∧ B).
+Der Ausgang ist genau dann 1, wenn die Eingänge verschieden sind.</p>
+<p>Im Formelfeld fügen die Tasten ∧ und ∨ die Verknüpfungen ein. Die Taste A̅ setzt oder entfernt einen Überstrich über der zuletzt eingegebenen Variablen.
+Für einen ganzen Ausdruck markieren Sie ihn zuerst. Die Vorschau zeigt, wie weit der Überstrich reicht. Bereits gespeicherte Antworten bleiben auswertbar.</p>
+<p>Für eigene Seiten aktivieren Sie im Reiter „Seite“ die Bibliothek „Logik-Bausteine“. Bei Fragen vom Typ <code>formula</code> wird sie automatisch geladen.
+Mit <code>element.append(LpLogic.formula(Page.vars.f))</code> erhalten Sie durchgehende Überstriche, auch bei verschachtelten Formeln.
+<code>LpLogic.pretty(formel)</code> liefert die Formel als Text mit kombinierenden Überstrichen.</p>
+<p>Weitere Bausteine sind <code>LpLogic.gateSymbol('NAND')</code> (IEC-Symbole), <code>LpLogic.circuit(el, netlist)</code>, <code>LpLogic.truthTable(el,{inputs,columns})</code> (auch zum Ausfüllen), <code>LpLogic.kmap(el,{vars,mode:'fill'|'group'|'view'})</code>, <code>LpLogic.mux(...)</code> und <code>LpLogic.demux(...)</code>.</p>
 <p>KV-Diagramme beschriften die Achsen mit Variablen und Überstrich für NICHT. Die ersten Variablen stehen oben, die übrigen links; bei zwei Variablen je Achse lautet die Reihenfolge 11, 01, 00, 10. Die kleinen Feldnummern bleiben die Minterm-Indizes der Wahrheitstabelle.</p>
 
 <h3>Rückmeldung und Bewertung</h3>

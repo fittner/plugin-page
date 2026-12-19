@@ -16,7 +16,8 @@ try {
         }
     };
     const labels = headers => Array.from(headers, h =>
-        Array.from(h.querySelectorAll('span'), s => (s.classList.contains('neg') ? '!' : '') + s.textContent).join('&'));
+        Array.from(h.childNodes, s => s.nodeType === 1 && getComputedStyle(s).textDecorationLine === 'overline'
+            ? s.textContent.replace(/./g, '$&\u0305') : s.textContent).join(''));
     const maps = document.querySelector('#maps');
     function render(vars, expectedColumns, expectedRows, expectedIndices) {
         const host = document.createElement('div');
@@ -31,12 +32,12 @@ try {
         equal(rows.map(row => Array.from(row.querySelectorAll('td .cell'), e => Number(e.textContent))), expectedIndices, 'Werte');
         return {host, controller};
     }
-    render(['A', 'B'], ['A', '!A'], ['B', '!B'], [[3, 1], [2, 0]]);
-    render(['A', 'B', 'C'], ['A&B', '!A&B', '!A&!B', 'A&!B'], ['C', '!C'],
+    render(['A', 'B'], ['A', 'A̅'], ['B', 'B̅'], [[3, 1], [2, 0]]);
+    render(['A', 'B', 'C'], ['A ∧ B', 'A̅ ∧ B', 'A̅ ∧ B̅', 'A ∧ B̅'], ['C', 'C̅'],
         [[7, 3, 1, 5], [6, 2, 0, 4]]);
-    render(['A', 'B', 'C', 'D'], ['A&B', '!A&B', '!A&!B', 'A&!B'],
-        ['C&D', '!C&D', '!C&!D', 'C&!D'], [[15, 7, 3, 11], [13, 5, 1, 9], [12, 4, 0, 8], [14, 6, 2, 10]]);
-    render(['X', 'Y'], ['X', '!X'], ['Y', '!Y'], [[3, 1], [2, 0]]);
+    render(['A', 'B', 'C', 'D'], ['A ∧ B', 'A̅ ∧ B', 'A̅ ∧ B̅', 'A ∧ B̅'],
+        ['C ∧ D', 'C̅ ∧ D', 'C̅ ∧ D̅', 'C ∧ D̅'], [[15, 7, 3, 11], [13, 5, 1, 9], [12, 4, 0, 8], [14, 6, 2, 10]]);
+    render(['B2', 'B3'], ['B2', 'B̅2̅'], ['B3', 'B̅3̅'], [[3, 1], [2, 0]]);
 
     const fillHost = document.createElement('div');
     maps.append(fillHost);

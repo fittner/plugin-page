@@ -65,6 +65,10 @@ lp-progress > i { display: block; height: 100%; width: 0; background: linear-gra
 .lp-input:focus { border-color: var(--lp-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lp-primary) 22%, transparent); }
 textarea.lp-input { min-height: 7em; resize: vertical; }
 .lp-input.mono { font-family: var(--lp-mono); }
+.lp-type-formula .lp-input { font: 1.15rem/1.4 "Segoe UI Symbol", Arial, sans-serif; }
+.lp-formula-tools { margin: 8px 0 4px; }
+.lp-formula-tools .lp-btn { min-width: 44px; padding: 0 10px; font-size: 1.15rem; }
+.lp-formula-preview:not(:empty) { margin-top: 8px; font-size: 1.25rem; }
 .lp-input[data-state="correct"] { border-color: var(--lp-ok); background: var(--lp-ok-bg); }
 .lp-input[data-state="wrong"] { border-color: var(--lp-bad); background: var(--lp-bad-bg); }
 .lp-input[data-state="partial"] { border-color: var(--lp-warn); }

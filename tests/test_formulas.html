@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Logikformeln testen</title>
+<link rel="stylesheet" href="../resources/plugins/Page/runtime.css">
+<script id="lp-boot" type="application/json">
+{"config":{"page":{"html":"test"},"questions":[{"id":"f","type":"formula","prompt":"Formel eingeben"}]}}
+</script>
+<script src="../resources/plugins/Page/runtime.js"></script>
+<script src="../resources/vendor/libs/lp-logic.js"></script>
+<body>
+<pre id="result">Tests laufen …</pre>
+<lp-question q="f"></lp-question>
+<div id="mux"></div>
+<script>
+try {
+    function equal(value, expected) {
+        if (value !== expected) throw new Error(JSON.stringify(value) + ' ≠ ' + JSON.stringify(expected));
+    }
+    const xor = '(A ∧ B̅) ∨ (A̅ ∧ B)';
+    for (const op of ['^', '⊕', 'XOR']) equal(LpLogic.pretty('A ' + op + ' B'), xor);
+    equal(LpLogic.pretty(xor), xor);
+    equal(LpLogic.pretty('!B2 & !B3'), 'B̅2̅ ∧ B̅3̅');
+    equal(LpLogic.formula('!(A & (B | !C))').getAttribute('aria-label'), 'nicht (A und (B oder nicht C))');
+    equal(LpLogic.formula('(A | B) ^ C').getAttribute('aria-label'), '((A oder B) und nicht C) oder (nicht (A oder B) und C)');
+
+    const input = document.querySelector('input');
+    const click = label => document.querySelector('button[aria-label="' + label + '"]').click();
+    input.value = 'B2';
+    click('Überstrich');
+    click('UND');
+    input.setRangeText('B3', input.selectionStart, input.selectionEnd, 'end');
+    click('Überstrich');
+    equal(Page.getAnswer('f'), 'B̅2̅ ∧ B̅3̅');
+    const preview = document.querySelector('.lp-formula-preview');
+    equal(preview.querySelector('[role=math]').getAttribute('aria-label'), 'nicht B2 und nicht B3');
+    equal(Array.from(preview.querySelectorAll('.lpl-neg'), n => n.textContent).join(','), 'B2,B3');
+    equal(getComputedStyle(preview.querySelector('.lpl-neg')).borderTopStyle, 'solid');
+    input.select();
+    click('Überstrich');
+    equal(preview.querySelector('.lpl-neg').textContent, '(B2 ∧ B3)');
+    equal(preview.querySelectorAll('.lpl-neg .lpl-neg').length, 2);
+    input.select();
+    click('Überstrich');
+    equal(Page.getAnswer('f'), '(B̅2̅ ∧ B̅3̅)');
+
+    const mux = LpLogic.mux('#mux', {options: ['0','1','C','C̅'], values: ['!C','0','1','C']});
+    equal(mux.get()[0], 'C̅');
+    equal(document.querySelector('#mux select').selectedOptions[0].textContent, 'C̅');
+    document.querySelector('#result').textContent = 'Alle Formeltests bestanden.';
+} catch (error) {
+    document.querySelector('#result').textContent = 'FEHLER: ' + error.stack;
+    throw error;
+}
+</script>
+</body>
+</html>

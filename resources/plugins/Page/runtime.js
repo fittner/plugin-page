@@ -274,8 +274,17 @@ function paint(fr, res) {
         if (d.covered < d.ones) note(`Erst ${d.covered} von ${d.ones} Einsen abgedeckt.`);
         else if (!d.optimal) note('Alle Einsen sind abgedeckt, aber nicht mit möglichst wenigen, möglichst großen Blöcken.');
     }
-    if (res.explain) note(res.explain);
-    if (res.reveal != null && res.reveal !== '') fb.append(el('div', {class: 'lp-reveal'}, el('b', {text: 'Lösung: '}), formatReveal(q, res.reveal)));
+    if (res.explain) {
+        const equation = res.explain.match(/^([\w]+\s*=\s*)(.+)$/);
+        if (equation && window.LpLogic && (q.type === 'formula' || /[∧∨\u0305]/.test(equation[2]))) {
+            fb.append(el('div', {class: 'lp-explain'}, equation[1], LpLogic.formula(equation[2])));
+        } else note(res.explain);
+    }
+    if (res.reveal != null && res.reveal !== '') {
+        const solution = formatReveal(q, res.reveal);
+        fb.append(el('div', {class: 'lp-reveal'}, el('b', {text: 'Lösung: '}),
+            q.type === 'formula' && window.LpLogic ? LpLogic.formula(solution) : solution));
+    }
 }
 function unpaint(fr) { delete fr.host.dataset.state; fr.fb.replaceChildren(); }
 
@@ -536,10 +545,60 @@ COMPONENTS.kmapcover = COMPONENTS.value;
 // Typ 'formula': Eingabe einer logischen Formel; der Server vergleicht die Wahrheitstabellen
 COMPONENTS.formula = (host, q, ctx) => {
     const fr = frame(host, q);
-    const input = inputOf(Object.assign({}, q, {multiline: false, mono: true, placeholder: q.placeholder || 'z. B. A·B + !C'}), ctx);
-    input.addEventListener('input', () => ctx.set(input.value));
-    fr.body.append(input, el('small', {class: 'lp-unit', text: 'Zeichen: · oder & (UND), + oder | (ODER), ^ oder ⊕ (XOR), ! oder ¬ (NICHT), Klammern'}));
-    return Object.assign({setValue(v) { input.value = v == null ? '' : String(v); }}, simpleMark(fr, input));
+    const input = inputOf(Object.assign({}, q, {multiline: false, mono: false, placeholder: q.placeholder || 'z. B. (A ∧ B) ∨ C̅'}), ctx);
+    const preview = el('div', {class: 'lp-formula-preview', 'aria-label': 'Formelvorschau'});
+    const formatted = value => window.LpLogic ? LpLogic.pretty(value) : value;
+    function update() {
+        preview.replaceChildren();
+        if (input.value.trim() && window.LpLogic) preview.append(LpLogic.formula(input.value));
+    }
+    input.addEventListener('input', () => { update(); ctx.set(input.value); });
+    input.addEventListener('change', () => {
+        const text = formatted(input.value);
+        if (text !== input.value && text.length <= input.maxLength) {
+            input.value = text;
+            update();
+            ctx.set(text);
+        }
+    });
+    fr.body.append(input);
+    if (ctx.active) {
+        const tools = el('div', {class: 'lp-row lp-formula-tools', role: 'group', 'aria-label': 'Formelzeichen'});
+        function insert(symbol) {
+            input.focus();
+            const {value, selectionStart: start, selectionEnd: end} = input;
+            let from = start, to = end, replacement = symbol;
+            if (symbol === 'A̅') {
+                if (start === end) {
+                    const last = value.slice(0, end).match(/[\w\u0305]+\s*$/);
+                    if (!last) { toast('Markiere zuerst eine Variable oder einen Ausdruck.'); return; }
+                    from -= last[0].length;
+                    to = from + last[0].trimEnd().length;
+                }
+                let part = formatted(value.slice(from, to).trim());
+                if (!part) return;
+                if (/^(?:[^\u0305]\u0305+)+$/.test(part)) {
+                    replacement = part.replace(/([^\u0305])\u0305/g, '$1');
+                } else {
+                    if (!/^[\w\u0305]+$/.test(part)) part = '(' + part + ')';
+                    replacement = part.replace(/[^\u0305]/g, '$&\u0305');
+                }
+            }
+            if (value.length - (to - from) + replacement.length > input.maxLength) { toast('Formel zu lang.'); return; }
+            input.setRangeText(replacement, from, to, 'end');
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+        for (const [symbol, label] of [[' ∧ ', 'UND'], [' ∨ ', 'ODER'], ['A̅', 'Überstrich'], ['(', 'Klammer auf'], [')', 'Klammer zu']]) {
+            tools.append(el('button', {type: 'button', class: 'lp-btn secondary', 'aria-label': label, title: label,
+                text: symbol.trim(), onmousedown: e => e.preventDefault(), onclick: () => insert(symbol)}));
+        }
+        fr.body.append(tools, el('small', {class: 'lp-unit', text: '∧ für UND, ∨ für ODER. Mit A̅ setzt oder entfernst du den Überstrich über der letzten Variablen oder der Auswahl.'}));
+    }
+    fr.body.append(preview);
+    return Object.assign({setValue(v) {
+        input.value = v == null ? '' : formatted(String(v));
+        update();
+    }}, simpleMark(fr, input));
 };
 
 function mountQuestion(host, id) {

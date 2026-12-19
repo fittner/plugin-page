@@ -22,6 +22,32 @@ def test_parse_and_truth_table_variants():
             logic.parse(bad)
 
 
+def test_overlines_apply_to_whole_names_and_groups():
+    text = logic.to_string(logic.parse("B2̅ ∧ B3̅"))
+    assert text == "B̅2̅ ∧ B̅3̅"
+    assert logic.truth_table(text, ["B2", "B3"]) == [1, 0, 0, 0]
+    nand = logic.to_string(logic.parse("A NAND B"))
+    assert nand == "".join(c + "\u0305" for c in "(A ∧ B)")
+    assert logic.truth_table(nand, ["A", "B"]) == [1, 1, 1, 0]
+    grouped = logic.overline("(A ∧ B) ∨ (B ∧ C)")
+    assert logic.parse(grouped) == logic.parse("!((A & B) | (B & C))")
+
+
+def test_gate_formulas_expand_xor_and_preserve_truth_tables():
+    gates = ["AND", "OR", "NAND", "NOR", "XOR", "XNOR"]
+    config = {"derive": [
+        {"name": "fs", "fn": "gate_formulas", "args": [gates], "public": True},
+        {"name": "nets", "fn": "netlists", "args": ["fs"]},
+    ]}
+    browser, env = resolve_variables(config, {})
+    assert [[node["type"] for node in net["nodes"]] for net in env["nets"]] == [[g] for g in gates]
+    formulas = dict(zip(gates, browser["fs"]["value"], strict=True))
+    assert formulas["XOR"] == logic.to_string(logic.parse("A XOR B")) == "(A ∧ B̅) ∨ (A̅ ∧ B)"
+    for gate, formula in formulas.items():
+        assert set(formula) <= set("AB ∧∨()\u0305")
+        assert logic.truth_table(formula, ["A", "B"]) == logic.truth_table(f"A {gate} B", ["A", "B"])
+
+
 def test_netlist_collapses_negated_gates():
     net = logic.netlist("!(A & B) | C")
     assert [n["type"] for n in net["nodes"]] == ["NAND", "OR"] and net["inputs"] == ["A", "B", "C"]
@@ -99,12 +125,13 @@ def test_value_equals_var_and_fraction():
 
 def test_formula_equivalence_and_minimal_length():
     q = {"id": "q", "type": "formula", "solution": {"equivalentTo": "tt", "vars": ["A", "B", "C"], "maxLiterals": "lits"}}
-    tt = logic.truth_table("A & B | C", ["A", "B", "C"])
+    tt = logic.truth_table("A ∧ B ∨ C", ["A", "B", "C"])
     variables = {"tt": tt, "lits": 3}
-    assert grade_question(q, "C + A·B", variables).state == "correct"
-    assert grade_question(q, "(A | C) & (B | C)", variables).score == 0.5       # gleich, aber nicht minimal
-    assert grade_question(q, "A & B", variables).state == "wrong"
-    assert grade_question(q, "A & D", variables).detail["invalid"]
+    assert grade_question(q, "C ∨ A ∧ B", variables).state == "correct"
+    assert grade_question(q, "C + A·B", variables).state == "correct"  # gespeicherte Antwort
+    assert grade_question(q, "(A ∨ C) ∧ (B ∨ C)", variables).score == 0.5       # gleich, aber nicht minimal
+    assert grade_question(q, "A ∧ B", variables).state == "wrong"
+    assert grade_question(q, "A ∧ D", variables).detail["invalid"]
     dc = {"tt": [0, 0, 0, "x", 1, 1, 1, 1]}
     assert grade_question({"id": "q", "type": "formula", "solution": {"equivalentTo": "tt"}}, "A", dc).state == "correct"
 

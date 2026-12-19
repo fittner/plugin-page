@@ -79,6 +79,7 @@ function buildSrcdoc(inner, libBase) {
     const rt = window.LettoPageRuntime || {js: '', css: ''};
     const page = (inner.config || {}).page || {};
     const libs = (Array.isArray(page.libs) ? page.libs : []).filter(k => LIBS[k]);
+    if (!libs.includes('logic') && (inner.config?.questions || []).some(q => q.type === 'formula')) libs.push('logic');
     const mods = libs.filter(k => LIBS[k].module);
     let head = '';
     if (mods.length) head += '<script type="importmap">' + JSON.stringify({imports: Object.fromEntries(mods.map(k => [k, libBase + LIBS[k].module]))}) + '<\/script>';

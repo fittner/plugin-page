@@ -1,6 +1,7 @@
 /* LpLogic - Bausteine für Digitaltechnik-Seiten (Plugin "Page"). Einbinden: Seite -> Bibliotheken -> "Logik-Bausteine".
  *   LpLogic.gateSymbol(typ, {inputs})                  IEC-60617-Symbol (SVG): AND OR NAND NOR XOR XNOR NOT BUF
- *   LpLogic.pretty(formel)                             "A & !B | C" -> "A · ¬B + C"
+ *   LpLogic.pretty(formel)                             Formel als Text mit ∧, ∨ und Überstrichen
+ *   LpLogic.formula(formel)                            DOM-Element mit durchgehenden Überstrichen
  *   LpLogic.truthTable(parent, {inputs, columns, allowX, onChange})
  *   LpLogic.kmap(parent, {vars, values, mode: 'view'|'fill'|'group', allowX, onChange, onGroups})
  *   LpLogic.circuit(parent, netlist, {outLabel})       Schaltung aus der Netzliste (derive: netlist)
@@ -22,6 +23,8 @@ const active = () => !window.Page || Page.active !== false;
 
 const CSS = `
 .lpl-wrap{display:grid;gap:10px;justify-items:start;max-width:100%;overflow-x:auto}
+.lpl-formula{overflow-wrap:anywhere;font:400 1.15em/1.65 "Times New Roman",serif}
+.lpl-neg{border-top:.07em solid currentColor;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .lpl svg{max-width:100%;height:auto}
 .lpl-sym .box{fill:var(--lp-card2);stroke:var(--lp-fg);stroke-width:2}
 .lpl-sym line,.lpl-sym path,.lpl-sym circle.bub{stroke:var(--lp-fg);stroke-width:2;fill:var(--lp-bg)}
@@ -66,7 +69,10 @@ table.lpl-kv{border-collapse:separate;border-spacing:0;font-variant-numeric:tabu
 `;
 function ensureStyle() {
     if (document.getElementById('lpl-style')) return;
-    document.head.append(el('style', {id: 'lpl-style', text: CSS}));
+    const style = document.createElement('style');
+    style.id = 'lpl-style';
+    style.textContent = CSS;
+    document.head.append(style);
 }
 const holder = parent => { ensureStyle(); parent = typeof parent === 'string' ? document.querySelector(parent) : parent; const w = el('div', {class: 'lpl lpl-wrap'}); parent.append(w); return w; };
 
@@ -103,7 +109,96 @@ function gateSymbol(type, opts = {}) {
     return s;
 }
 
-const pretty = f => String(f).replace(/\s*&\s*/g, ' · ').replace(/\s*\|\s*/g, ' + ').replace(/\s*\^\s*/g, ' ⊕ ').replace(/!/g, '¬');
+// Auch ältere Aufgaben können in der Eingabe noch andere Schreibweisen verwenden.
+const bar = text => text.replace(/[^\u0305]/g, '$&\u0305');
+const barred = /(?:[^\u0305]\u0305+)+/g;
+const unbar = term => term.replace(/([^\u0305])\u0305/g, '$1');
+const operators = new Map([
+    ...['|', '+', '∨', 'OR', 'NOR'].map(k => [k, 1]),
+    ...['^', '⊕', 'XOR', 'XNOR'].map(k => [k, 2]),
+    ...['&', '·', '*', '.', '∧', 'AND', 'NAND'].map(k => [k, 3]),
+]);
+function pretty(value) {
+    const raw = String(value);
+    if (raw.length > 2000) return raw;
+    let text = raw.replace(/\u0304/g, '\u0305');
+    for (let d = 0; d < 64 && text.includes('\u0305'); d++) {
+        text = text.replace(barred, part => {
+            const term = unbar(part);
+            return (/[∧∨]/.test(term) ? '(' + term + ')' : term) + "'";
+        });
+    }
+    const tokens = text.match(/[A-Za-z_]\w*|[^\s]/g) || [];
+    if (!tokens.length || tokens.length > 480) return raw;
+    let pos = 0;
+    const peek = () => (tokens[pos] || '').toUpperCase();
+    // Zwischenergebnisse sind geklammert, damit die Negation immer den ganzen Operanden erfasst.
+    function operand() {
+        const token = peek();
+        pos++;
+        if (['!', '¬', '~', 'NOT'].includes(token)) return bar(operand());
+        let term = token;
+        if (token === '(') {
+            term = expression(1);
+            if (tokens[pos++] !== ')') throw new SyntaxError();
+        } else if (operators.has(token) || !/^(?:[A-Z_]\w*|[01])$/.test(token)) throw new SyntaxError();
+        while (peek() === "'" || peek() === '′') { pos++; term = bar(term); }
+        return term;
+    }
+    function expression(min) {
+        let a = operand();
+        while (operators.get(peek()) >= min) {
+            const op = peek(), precedence = operators.get(op);
+            pos++;
+            const b = expression(precedence + 1);
+            if (op === 'XNOR') a = `((${a} ∧ ${b}) ∨ (${bar(a)} ∧ ${bar(b)}))`;
+            else if (precedence === 2) a = `((${a} ∧ ${bar(b)}) ∨ (${bar(a)} ∧ ${b}))`;
+            else {
+                a = `(${a} ${precedence === 3 ? '∧' : '∨'} ${b})`;
+                if (op === 'NAND' || op === 'NOR') a = bar(a);
+            }
+            if (a.length > 2002) throw new RangeError();
+        }
+        return a;
+    }
+    try {
+        const result = expression(1);
+        if (pos !== tokens.length) return raw;
+        return result.startsWith('(') && !result.startsWith('(\u0305') ? result.slice(1, -1) : result;
+    } catch { return raw; } // Unvollständige Eingabe beim Tippen
+}
+
+// Pro Ebene genau eine durchgehende Linie, auch über B2 und verschachtelten Klammern.
+function formula(value) {
+    ensureStyle();
+    const text = pretty(value);
+    const root = document.createElement('span');
+    root.className = 'lpl-formula';
+    const spoken = [];
+    function write(parent, part, depth) {
+        let start = 0, levels = 0;
+        if (depth < 64) for (const match of part.matchAll(barred)) {
+            const neg = document.createElement('span');
+            neg.className = 'lpl-neg';
+            const preceding = part.slice(start, match.index);
+            spoken.push(preceding, 'nicht ');
+            const inner = write(neg, unbar(match[0]), depth + 1);
+            neg.style.paddingTop = (inner * .18) + 'em';
+            levels = Math.max(levels, inner + 1);
+            parent.append(preceding, neg);
+            start = match.index + match[0].length;
+        }
+        parent.append(part.slice(start));
+        spoken.push(part.slice(start));
+        return levels;
+    }
+    const levels = write(root, text, 0);
+    if (levels > 1) root.style.lineHeight = String(1.65 + .35 * (levels - 1));
+    root.setAttribute('role', 'math');
+    root.setAttribute('aria-label', spoken.join('').replace(/∧/g, 'und').replace(/∨/g, 'oder'));
+    return root;
+}
+
 const nameOf = i => String.fromCharCode(65 + i);
 const bitsOf = (index, n) => Array.from({length: n}, (_, k) => (index >> (n - 1 - k)) & 1);
 
@@ -326,8 +421,8 @@ function circuit(parent, net, opts = {}) {
 // ------------------------------------------------------------------------------------------------
 // Multiplexer / Demultiplexer
 // ------------------------------------------------------------------------------------------------
-function select(options, value, onChange, disabled) {
-    const s = el('select', {class: 'lp-input', disabled}, el('option', {value: '', text: '?'}), options.map(o => el('option', {value: o, text: o})));
+function select(options, value, onChange, disabled, labels = options) {
+    const s = el('select', {class: 'lp-input', disabled}, el('option', {value: '', text: '?'}), options.map((o, i) => el('option', {value: o, text: labels[i]})));
     s.value = value ?? '';
     s.addEventListener('change', () => onChange(s.value || null));
     return s;
@@ -336,11 +431,14 @@ function mux(parent, cfg) {
     const w = holder(parent);
     const sels = cfg.selects || ['A', 'B'];
     const inputsN = 2 ** sels.length;
-    const values = cfg.values ? cfg.values.slice() : Array(inputsN).fill(null);
+    const options = cfg.options || ['0', '1'];
+    const labels = options.map(o => /^![A-Za-z_]\w*$/.test(o) ? bar(o.slice(1)) : o);
+    const restore = v => v == null || options.includes(v) ? v : options[labels.indexOf(pretty(v))] ?? null;
+    const values = cfg.values ? cfg.values.map(restore) : Array(inputsN).fill(null);
     const rows = [], selects = [];
     const ins = el('div', {class: 'ins'});
     for (let i = 0; i < inputsN; i++) {
-        const sel = select(cfg.options || ['0', '1'], values[i], v => { values[i] = v; selects[i].classList.remove('lpl-ok', 'lpl-bad'); cfg.onChange && cfg.onChange(values.slice()); }, !active());
+        const sel = select(options, values[i], v => { values[i] = v; selects[i].classList.remove('lpl-ok', 'lpl-bad'); cfg.onChange && cfg.onChange(values.slice()); }, !active(), labels);
         selects.push(sel);
         ins.append(el('div', {class: 'row'}, el('span', {text: `D${i} (${i.toString(2).padStart(sels.length, '0')})`}), sel));
     }
@@ -348,7 +446,7 @@ function mux(parent, cfg) {
         el('div', {class: 'sel', text: 'Auswahl: ' + sels.map((s, i) => `${s}=S${sels.length - 1 - i}`).join('  ')})));
     return {
         get: () => values.slice(),
-        set(v) { v.forEach((x, i) => { values[i] = x; selects[i].value = x ?? ''; }); },
+        set(v) { v.forEach((x, i) => { values[i] = restore(x); selects[i].value = values[i] ?? ''; }); },
         mark(flags) { flags.forEach((f, i) => { selects[i].classList.remove('lpl-ok', 'lpl-bad'); if (f === true) selects[i].classList.add('lpl-ok'); if (f === false) selects[i].classList.add('lpl-bad'); }); },
     };
 }
@@ -375,5 +473,5 @@ function demux(parent, cfg) {
     };
 }
 
-window.LpLogic = {gateSymbol, pretty, truthTable, kmap, circuit, mux, demux, select, bitsOf, GATES: Object.keys(GATE)};
+window.LpLogic = {gateSymbol, pretty, formula, truthTable, kmap, circuit, mux, demux, select, bitsOf, GATES: Object.keys(GATE)};
 })();

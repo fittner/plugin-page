@@ -68,7 +68,7 @@
    "id": "f",
    "type": "formula",
    "points": 3,
-   "prompt": "Gib die **minimale disjunktive Form** an (z. B. `A·B + !C`).",
+   "prompt": "Gib die **minimale disjunktive Form** an, zum Beispiel `(A ∧ B) ∨ C̅`.",
    "solution": {
     "equivalentTo": "tt",
     "maxLiterals": "ml"

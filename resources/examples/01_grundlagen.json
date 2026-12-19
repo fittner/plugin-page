@@ -74,23 +74,23 @@
    "id": "m1",
    "type": "match",
    "points": 2,
-   "prompt": "Ordne jedem Gatter seine Funktion zu. (Ziehen oder antippen)",
+   "prompt": "Ordne jeder Formel die passende Beschreibung zu. (Ziehen oder antippen)",
    "items": [
     {
      "id": "and",
-     "text": "AND"
+     "text": "A ∧ B"
     },
     {
      "id": "or",
-     "text": "OR"
+     "text": "A ∨ B"
     },
     {
      "id": "not",
-     "text": "NOT"
+     "text": "A̅"
     },
     {
      "id": "xor",
-     "text": "XOR"
+     "text": "(A ∧ B̅) ∨ (A̅ ∧ B)"
     }
    ],
    "targets": [

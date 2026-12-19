@@ -122,7 +122,7 @@ WT_HTML = HEAD.format(title="Wahrheitstabelle ausfüllen") + """
 WT_JS = r"""
 const names = ['A', 'B', 'C'];
 LpLogic.circuit('#circ', Page.vars.net, { outLabel: 'Y' });
-document.getElementById('formula').textContent = 'Y = ' + LpLogic.pretty(Page.vars.f);
+document.getElementById('formula').append('Y = ', LpLogic.formula(Page.vars.f));
 const saved = Page.getAnswer('tt');
 const table = LpLogic.truthTable('#tt', { inputs: names, allowX: false,
   columns: [{ id: 'y', name: 'Y', editable: true, values: Array.isArray(saved) ? saved : undefined }],
@@ -153,7 +153,7 @@ ZU_JS = r"""
 const types = Page.vars.gt, formulas = Page.vars.fp, tables = Page.vars.tp;
 const answer = Object.assign({}, Page.getAnswer('map') || {});
 const fbox = document.getElementById('formulas');
-formulas.forEach((f, k) => fbox.append(Page.el('li', { text: 'F' + (k + 1) + ':  Y = ' + LpLogic.pretty(f) })));
+formulas.forEach((f, k) => fbox.append(Page.el('li', {}, 'F' + (k + 1) + ': Y = ', LpLogic.formula(f))));
 tables.forEach((col, k) => {
   const holder = Page.el('div', { class: 'tt-card' }, Page.el('b', { text: 'T' + (k + 1) }));
   document.getElementById('tables').append(holder);
@@ -229,7 +229,7 @@ KV = {
          "solution": {"equalsVar": "tt", "fraction": True}},
         {"id": "cover", "type": "kmapcover", "points": 4, "prompt": "Fasse alle Einsen mit möglichst wenigen, möglichst großen Blöcken zusammen (x darf mitverwendet werden).",
          "solution": {"tt": "tt"}},
-        {"id": "f", "type": "formula", "points": 3, "prompt": "Gib die **minimale disjunktive Form** an (z. B. `A·B + !C`).",
+        {"id": "f", "type": "formula", "points": 3, "prompt": "Gib die **minimale disjunktive Form** an, zum Beispiel `(A ∧ B) ∨ C̅`.",
          "solution": {"equivalentTo": "tt", "maxLiterals": "ml"}, "explain": "Eine kürzere Formel mit gleicher Wahrheitstabelle ist die Musterlösung."},
     ],
 }
@@ -239,20 +239,20 @@ KV = {
 # ---------------------------------------------------------------------------------------------
 MUX_HTML = HEAD.format(title="Multiplexer und Demultiplexer") + """
 <div class="card"><h2>1. Funktion mit einem 4:1-Multiplexer</h2><div class="formula" id="formula"></div>
-<p class="small">Auswahleingänge: A (höherwertig) und B. Wähle für jeden Dateneingang 0, 1, C oder !C.</p><div id="mux"></div></div>
+<p class="small">Die Auswahleingänge sind A (höherwertig) und B. Wähle für jeden Dateneingang 0, 1, C oder C̅.</p><div id="mux"></div></div>
 """ + qtag("mux") + """
 <div class="card"><h2>2. Multiplexer lesen</h2><p>Dateneingänge D0 D1 D2 D3 = <b class="formula" id="d4"></b></p></div>
 """ + qtag("read") + """
-<div class="card"><h2>3. Dekoder + ODER</h2><p>Ein 3:8-Dekoder (E = 1) hat die Ausgänge Y0 … Y7 (Y<sub>k</sub> ist aktiv, wenn ABC = k). Welche Ausgänge müssen an ein ODER-Gatter, damit es die obige Funktion bildet?</p>
+<div class="card"><h2>3. Dekoder mit ODER-Gatter</h2><p>Ein 3:8-Dekoder (E = 1) hat die Ausgänge Y0 … Y7 (Y<sub>k</sub> ist aktiv, wenn ABC = k). Welche Ausgänge müssen an ein ODER-Gatter, damit es die obige Funktion bildet?</p>
 <div class="chips" id="dec"></div></div>
 """ + qtag("dec") + """
 <div class="card"><h2>4. Demultiplexer 1:4</h2><p class="small">Die Ausgänge O1 … O4 sind so mit den Dekoderausgängen verbunden: <b id="wiring"></b>. Gib an, bei welcher Adresse (S1 S0) jeder Ausgang das Signal E führt.</p><div id="demux"></div></div>
 """ + qtag("dm") + FOOT
 MUX_JS = r"""
-document.getElementById('formula').textContent = 'Y = ' + LpLogic.pretty(Page.vars.f) + '   (Eingänge A, B, C)';
+document.getElementById('formula').append('Y = ', LpLogic.formula(Page.vars.f), ' (Eingänge A, B, C)');
 document.getElementById('d4').textContent = Page.vars.d4.join(' ');
 // 1) Multiplexer konfigurieren
-const mx = LpLogic.mux('#mux', { selects: ['A', 'B'], options: ['0', '1', 'C', '!C'], values: Array.isArray(Page.getAnswer('mux')) ? Page.getAnswer('mux') : undefined,
+const mx = LpLogic.mux('#mux', { selects: ['A', 'B'], options: ['0', '1', 'C', 'C̅'], values: Array.isArray(Page.getAnswer('mux')) ? Page.getAnswer('mux') : undefined,
   onChange: v => Page.setAnswer('mux', v) });
 // 3) Dekoder: Ausgänge auswählen
 const saved = Array.isArray(Page.getAnswer('dec')) ? Page.getAnswer('dec') : Array(8).fill(0);
@@ -309,7 +309,8 @@ SC_HTML = HEAD.format(title="Gatterschaltungen und Formeln") + """
 SC_JS = r"""
 const formulas = Page.vars.fp, nets = Page.vars.nets;
 const answer = Array.isArray(Page.getAnswer('pairs')) ? Page.getAnswer('pairs').slice() : nets.map(() => null);
-formulas.forEach((f, k) => document.getElementById('formulas').append(Page.el('li', { text: 'F' + (k + 1) + ':  Y = ' + LpLogic.pretty(f) })));
+const fbox = document.getElementById('formulas');
+formulas.forEach((f, k) => fbox.append(Page.el('li', {}, 'F' + (k + 1) + ': Y = ', LpLogic.formula(f))));
 const cards = nets.map((net, i) => {
   const holder = Page.el('div');
   const s = Page.el('select', { class: 'lp-input', 'aria-label': 'Formel für Schaltung ' + (i + 1), disabled: !Page.active }, Page.el('option', { value: '', text: '?' }),
@@ -341,7 +342,7 @@ SCHALTUNG = {
     "questions": [
         {"id": "pairs", "type": "value", "points": 6, "prompt": "Ordne jeder Schaltung die passende Formel zu.",
          "solution": {"equalsVar": "ip", "fraction": True}},
-        {"id": "f4", "type": "formula", "points": 4, "prompt": "Schreibe die Formel der unteren Schaltung als Text (z. B. `(A·B) + !C`).",
+        {"id": "f4", "type": "formula", "points": 4, "prompt": "Gib die Formel zur unteren Schaltung an, zum Beispiel `(A ∧ B) ∨ C̅`.",
          "solution": {"equivalentTo": "tt4"}, "explain": "Y = {{f4}}"},
     ],
 }

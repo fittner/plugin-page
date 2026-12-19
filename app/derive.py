@@ -19,12 +19,30 @@ from app import logic
 from app.expr import ExprError, evaluate
 
 GATES2 = ["AND", "OR", "NAND", "NOR", "XOR", "XNOR"]
-_GATE_FORMULA = {"AND": "A & B", "OR": "A | B", "NAND": "!(A & B)", "NOR": "!(A | B)", "XOR": "A ^ B", "XNOR": "!(A ^ B)"}
 MAX_STEPS = 80
 
 
 class DeriveError(ValueError):
     pass
+
+
+class _Formula(str):
+    """Der Browser erhält die ausgeschriebene Formel, die Netzliste die ursprünglichen Gatter."""
+
+    def __new__(cls, node):
+        formula = super().__new__(cls, logic.to_string(node))
+        formula.node = node
+        return formula
+
+    def __getnewargs__(self):
+        return (self.node,)
+
+
+_GATE_FORMULA = {g: _Formula((g.lower(), ("var", "A"), ("var", "B"))) for g in GATES2}
+
+
+def _netlist(formula):
+    return logic.netlist(formula.node if isinstance(formula, _Formula) else str(formula))
 
 
 def _int(value: Any) -> int:
@@ -119,9 +137,13 @@ def _randformula(rng, names, gates, avoid=()):
     names = [str(n) for n in names]
     for _ in range(300):
         node = _random_tree(rng, names, _int(gates))
-        text = logic.to_string(node)
         tt = logic.truth_table(node, names)
         if 0 < sum(tt) < len(tt) and logic.variables_of(node) == set(names) and tuple(tt) not in avoid:
+            try:
+                text = _Formula(node)
+                logic.parse(text)  # Auch ausgeschrieben muss die Formel als Antwort zulässig sein.
+            except logic.LogicError:
+                continue
             return text
     raise DeriveError("Keine passende Formel gefunden")
 
@@ -140,14 +162,14 @@ def _gate_tt(name):
 
 
 def _mux_cofactors(rng, tt, names, nsel):
-    """Dateneingänge eines Multiplexers: je Auswahl-Kombination 0, 1, X oder !X (X = letzte Variable)."""
+    """Dateneingänge eines Multiplexers je Auswahl-Kombination (0, 1, X oder X̅ für die letzte Variable X)."""
     names, nsel = [str(n) for n in names], _int(nsel)
     if len(names) != nsel + 1:
         raise DeriveError("mux_cofactors: genau eine Variable mehr als Auswahlleitungen")
     last, result = names[-1], []
     for sel in range(2 ** nsel):
         pair = (tt[2 * sel], tt[2 * sel + 1])
-        result.append({(0, 0): "0", (1, 1): "1", (0, 1): last, (1, 0): "!" + last}[pair])
+        result.append({(0, 0): "0", (1, 1): "1", (0, 1): last, (1, 0): logic.overline(last)}[pair])
     return result
 
 
@@ -204,8 +226,8 @@ FUNCS: dict[str, Callable[..., Any]] = {
     "ttvals": lambda rng, formula, names: logic.truth_table(str(formula), names),
     "randformula": lambda rng, names, gates: _randformula(rng, names, gates),
     "randformulas": _randformulas,
-    "netlist": lambda rng, formula: logic.netlist(str(formula)),
-    "netlists": lambda rng, formulas: [logic.netlist(str(f)) for f in formulas],
+    "netlist": lambda rng, formula: _netlist(formula),
+    "netlists": lambda rng, formulas: [_netlist(f) for f in formulas],
     "gates2": lambda rng, k: rng.sample(GATES2, _int(k)),
     "gate_formulas": lambda rng, gates: [_GATE_FORMULA[g] for g in gates],
     "gate_tts": lambda rng, gates: [_gate_tt(g) for g in gates],

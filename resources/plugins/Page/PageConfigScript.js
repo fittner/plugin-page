@@ -451,7 +451,7 @@ function questionCard(q, index) {
 }
 function tester(q) {
     if (!['text', 'number', 'formula'].includes(q.type)) return null;
-    const input = el('input', {type: 'text', placeholder: 'Probe-Antwort eingeben …'});
+    const input = el('input', {type: 'text', placeholder: q.type === 'formula' ? 'z. B. (A ∧ B) ∨ C̅' : 'Probe-Antwort eingeben …'});
     const out = el('span');
     const run = async () => {
         try {

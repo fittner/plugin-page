@@ -4,8 +4,11 @@ import itertools
 import re
 from typing import Any, Optional
 
-MAX_FORMULA = 240
-MAX_DEPTH = 40
+# Ausgeschriebene XOR-Ketten und kombinierende Überstriche brauchen mehr Platz.
+MAX_FORMULA = 2000
+MAX_TOKENS = 480
+MAX_DEPTH = 64
+OVERLINE = "\u0305"
 
 
 class LogicError(ValueError):
@@ -17,14 +20,34 @@ _SYMBOLS = {"&": "and", "·": "and", "*": "and", "∧": "and", ".": "and",
             "|": "or", "+": "or", "∨": "or",
             "^": "xor", "⊕": "xor"}
 _NOT = {"!", "¬", "~"}
-_WORDS = {"and", "or", "xor", "nand", "nor", "xnor", "not"}
+_BARRED = re.compile(r"(?:[^\u0305]\u0305+)+")
+
+
+def _unbar(text: str) -> str:
+    """Überstriche von außen nach innen in die vorhandene Postfix-Negation umsetzen."""
+    text = text.replace("\u0304", OVERLINE)
+
+    def postfix(match):
+        term = re.sub(r"([^\u0305])\u0305", r"\1", match.group())
+        # Auch eine ohne Klammern durchgehend überstrichene Verknüpfung gilt als Einheit.
+        if "∧" in term or "∨" in term:
+            term = f"({term})"
+        return term + "'"
+
+    for _ in range(MAX_DEPTH):
+        if OVERLINE not in text:
+            return text
+        text = _BARRED.sub(postfix, text)
+    if OVERLINE in text:
+        raise LogicError("Ungültiger oder zu tief verschachtelter Überstrich")
+    return text
 
 
 def _tokenize(text: str) -> list[tuple[str, str]]:
     if len(text) > MAX_FORMULA:
         raise LogicError("Formel zu lang")
     pos, tokens = 0, []
-    text = text.strip()
+    text = _unbar(text.strip())
     while pos < len(text):
         match = _TOKEN.match(text, pos)
         if not match or match.end() == pos:
@@ -47,6 +70,8 @@ def _tokenize(text: str) -> list[tuple[str, str]]:
             continue
         else:
             raise LogicError(f"Ungültiges Zeichen '{other}' in der Formel")
+    if len(tokens) > MAX_TOKENS:
+        raise LogicError("Formel zu lang")
     return tokens
 
 
@@ -75,13 +100,15 @@ class _Parser:
             raise LogicError("Formel zu tief verschachtelt")
         if index == len(self.LEVELS):
             return self.unary(depth)
-        node = self.level(index + 1, depth + 1)
+        node = self.level(index + 1, depth)
         while self.peek()[0] == "op" and self.peek()[1] in self.LEVELS[index]:
             op = self.take()[1]
-            node = (op, node, self.level(index + 1, depth + 1))
+            node = (op, node, self.level(index + 1, depth))
         return node
 
     def unary(self, depth):
+        if depth > MAX_DEPTH:
+            raise LogicError("Formel zu tief verschachtelt")
         kind, value = self.peek()
         if kind == "op" and value == "not":
             self.take()
@@ -159,7 +186,9 @@ def truth_table(formula_or_node, names: list[str]) -> list[int]:
 # ---------------------------------------------------------------------------------------------
 # Darstellung
 # ---------------------------------------------------------------------------------------------
-_SYMBOL_OF = {"and": "&", "or": "|", "xor": "^"}
+def overline(text: str) -> str:
+    """Ein Überstrich pro Zeichen, auch bei mehrstelligen Namen und ganzen Klammern."""
+    return re.sub(r"[^\u0305]", lambda m: m.group() + OVERLINE, text)
 
 
 def to_string(node, top=True) -> str:
@@ -168,22 +197,33 @@ def to_string(node, top=True) -> str:
         return node[1]
     if kind == "const":
         return str(node[1])
+    a = to_string(node[1], False)
     if kind == "not":
-        child = node[1]
-        return "!" + (to_string(child, False) if child[0] in ("var", "const", "not") else f"({to_string(child)})")
-    if kind in ("nand", "nor", "xnor"):
-        base = {"nand": "and", "nor": "or", "xnor": "xor"}[kind]
-        return "!(" + to_string((base, node[1], node[2])) + ")"
-    text = f"{to_string(node[1], False)} {_SYMBOL_OF[kind]} {to_string(node[2], False)}"
-    return text if top else f"({text})"
+        text = overline(a)
+    else:
+        b = to_string(node[2], False)
+        if kind == "xor":
+            text = f"({a} ∧ {overline(b)}) ∨ ({overline(a)} ∧ {b})"
+        elif kind == "xnor":
+            text = f"({a} ∧ {b}) ∨ ({overline(a)} ∧ {overline(b)})"
+        else:
+            op = "∧" if kind in ("and", "nand") else "∨"
+            text = f"{a} {op} {b}"
+        if kind in ("nand", "nor"):
+            text = overline(f"({text})")
+        elif not top:
+            text = f"({text})"
+    if len(text) > MAX_FORMULA:
+        raise LogicError("Ausgeschriebene Formel zu lang")
+    return text
 
 
 _NEGATED = {"and": "NAND", "or": "NOR", "xor": "XNOR"}
 
 
-def netlist(formula: str) -> dict[str, Any]:
+def netlist(formula) -> dict[str, Any]:
     """Schaltung als Netzliste; NOT über AND/OR/XOR wird zu NAND/NOR/XNOR zusammengefasst."""
-    root = parse(formula)
+    root = parse(formula) if isinstance(formula, str) else formula
     nodes: list[dict[str, Any]] = []
 
     def build(node) -> str:

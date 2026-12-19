@@ -565,9 +565,25 @@ def grade_question(question: Mapping[str, Any], answer: Any, variables: Mapping[
     return result
 
 
+def _mux_values(values):
+    """Frühere MUX-Antworten und noch gültige Prüftickets können invertierte Eingänge mit ! enthalten."""
+    if not isinstance(values, list):
+        return values
+    return [logic.overline(v[1:]) if isinstance(v, str) and v.startswith("!") else v for v in values]
+
+
 def grade_all(config: Mapping[str, Any], answers: Any, variables: Mapping[str, Any]) -> tuple[list[QResult], float, float]:
     answers = answers if isinstance(answers, dict) else {}
-    results = [grade_question(q, answers.get(q["id"]), variables) for q in config.get("questions", [])]
+    mux_vars = {str(step["name"]) for step in config.get("derive") or [] if step.get("fn") == "mux_cofactors"}
+    if mux_vars:
+        variables = {**variables, **{k: _mux_values(variables[k]) for k in mux_vars if k in variables}}
+    results = []
+    for q in config.get("questions", []):
+        answer = answers.get(q["id"])
+        solution = q.get("solution")
+        if q.get("type") == "value" and isinstance(solution, dict) and str(solution.get("equalsVar")) in mux_vars:
+            answer = _mux_values(answer)
+        results.append(grade_question(q, answer, variables))
     earned = sum(r.score * r.points for r in results)
     maximum = sum(r.points for r in results)
     return results, earned, maximum

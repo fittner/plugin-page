@@ -74,6 +74,16 @@ Variablen des LeTTo-Datensatzes (`{{n}}`) werden im Browser angezeigt und server
 Datensatz an; `derive` erzeugt daraus je Schüler alle Werte, geheime Lösungswerte liegen nur im verschlüsselten Ticket
 bzw. werden bei `/open/score` neu berechnet. Beispiele: `resources/examples/02, 11, 12, 20–24` (Quelle: `scripts/examples_digital.py`).
 
+### Logische Formeln
+
+Für UND steht ∧, für ODER ∨ und für NICHT ein Überstrich. XOR wird als `(A ∧ B̅) ∨ (A̅ ∧ B)` dargestellt.
+In Fragen vom Typ `formula` setzt oder entfernt die Taste A̅ den Überstrich über der letzten Variablen oder einem markierten Ausdruck.
+Der Server akzeptiert auch die bisherigen Eingaben.
+
+Mit `element.append(LpLogic.formula(Page.vars.f))` zeichnet die Bibliothek „Logik-Bausteine“ durchgehende Überstriche über
+ganzen Variablennamen und Klammern. `LpLogic.pretty(f)` gibt Text mit kombinierenden Überstrichen (U+0305) zurück.
+Die Schaltungen verwenden weiterhin IEC-Gattersymbole.
+
 ## Schutz – ehrlich
 
 Gebaut ist Abschreckung + Nachvollziehbarkeit (Kopier-/Druck-/Einfügen-Sperre, Fokus-/Tabwechsel-Protokoll, Unscharf-Schalten,
