@@ -88,7 +88,7 @@ Für einen ganzen Ausdruck markieren Sie ihn zuerst. Die Vorschau zeigt, wie wei
 Mit <code>element.append(LpLogic.formula(Page.vars.f))</code> erhalten Sie durchgehende Überstriche, auch bei verschachtelten Formeln.
 <code>LpLogic.pretty(formel)</code> liefert die Formel als Text mit kombinierenden Überstrichen.</p>
 <p>Weitere Bausteine sind <code>LpLogic.gateSymbol('NAND')</code> (IEC-Symbole), <code>LpLogic.circuit(el, netlist)</code>, <code>LpLogic.truthTable(el,{inputs,columns})</code> (auch zum Ausfüllen), <code>LpLogic.kmap(el,{vars,mode:'fill'|'group'|'view'})</code>, <code>LpLogic.mux(...)</code> und <code>LpLogic.demux(...)</code>.</p>
-<p>KV-Diagramme beschriften die Achsen mit Variablen und Überstrich für NICHT. Die ersten Variablen stehen oben, die übrigen links; bei zwei Variablen je Achse lautet die Reihenfolge 11, 01, 00, 10. Die kleinen Feldnummern bleiben die Minterm-Indizes der Wahrheitstabelle.</p>
+<p>KV-Diagramme beschriften die Achsen mit Variablen und Überstrich für NICHT. Die ersten Variablen stehen oben, die übrigen links; bei zwei Variablen je Achse lautet die Reihenfolge 00, 01, 11, 10. Die kleinen Feldnummern bleiben die Minterm-Indizes der Wahrheitstabelle.</p>
 
 <h3>Rückmeldung und Bewertung</h3>
 <ul>

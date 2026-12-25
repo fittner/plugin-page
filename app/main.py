@@ -432,6 +432,7 @@ def _check_response(config: dict, answers: dict, variables: dict, ids: Optional[
 
 
 @app.post(f"{SP}/check")
+@app.post(f"{SP}/api/open/check")
 def check(req: CheckRequest, request: Request):
     try:
         ticket = read_ticket(req.ticket)

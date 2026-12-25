@@ -109,8 +109,11 @@ async function serverCheck(boot, ids, answers) {
     const base = String(boot.serviceBase || '/pluginpage').replace(/\/$/, '');
     let response;
     try {
-        response = await fetch(base + '/check', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ticket: boot.ticket, answers: answers || {}, ids})});
+        const request = {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ticket: boot.ticket, answers: answers || {}, ids})};
+        const api = base.endsWith('/api/open') ? base : base + '/api/open';
+        response = await fetch(api + '/check', request);
+        if (response.status === 404) response = await fetch(base.replace(/\/api\/open$/, '') + '/check', request);
     } catch (e) { throw new Error('Keine Verbindung zum Server.'); }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.detail ? String(data.detail) : 'Prüfen nicht möglich (HTTP ' + response.status + ')');
@@ -325,7 +328,7 @@ function initPluginPage(dtoString, active) {
     ensureHostStyle();
     const boot = decodeBoot(dto);
     boot.tag = dto.tagName;
-    boot.serviceBase = boot.serviceBase || (dto.params && dto.params.serviceBase) || dto.serviceBase || '/pluginpage';
+    boot.serviceBase = dto.pluginDto?.serviceBase || dto.serviceBase || dto.params?.serviceBase || dto.pluginDto?.params?.serviceBase || boot.serviceBase || '/pluginpage';
     if (boot.error || !boot.config) {
         container.replaceChildren(el('div', {class: 'lp-host-error', text: boot.error || 'Keine Konfiguration vorhanden.'}));
         return;
